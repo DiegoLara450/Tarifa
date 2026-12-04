@@ -89,7 +89,7 @@ class Command(BaseCommand):
         cost = getattr(profile, "operating_cost", None)
         row: dict[str, Any] = {
           "id": uuid.uuid4().hex,
-          "source": "tarifa-tarifa",
+          "source": "tarifapp",
           "consentVersion": profile.research_consent_version
           or settings.RESEARCH_CONSENT_VERSION,
           "yearsExperience": profile.years_experience,

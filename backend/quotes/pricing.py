@@ -1,4 +1,4 @@
-"""Motor de cotización de TARIFA.
+"""Motor de cotización de Tarifapp.
 
 Todos los montos están en pesos mexicanos (MXN) y las tarifas son una
 referencia para Guadalajara, 2026. El cálculo es puro: recibe un diccionario

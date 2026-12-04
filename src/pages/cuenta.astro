@@ -34,46 +34,43 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   }
   })();
  </script>
- <title>Mi cuenta · Perfil y oportunidades | TARIFA</title>
+ <title>Mi cuenta · Perfil y oportunidades | Tarifapp</title>
  <meta
   name="description"
   content="Crea tu perfil de diseñador, guarda tu CV y recibe búsquedas de empleo comparadas con tu experiencia."
  />
  <meta name="robots" content="noindex, nofollow" />
- <meta property="og:title" content="Mi cuenta · TARIFA" />
+ <meta property="og:title" content="Mi cuenta · Tarifapp" />
  <meta
   property="og:description"
   content="Guarda tu perfil y tu CV, y compara tu experiencia con búsquedas reales en LinkedIn, Indeed, OCC y Computrabajo."
  />
  <meta property="og:type" content="website" />
- <meta property="og:site_name" content="TARIFA" />
+ <meta property="og:site_name" content="Tarifapp" />
  <meta property="og:locale" content="es_MX" />
  <meta property="og:image" content={ogImage} />
  <meta name="twitter:card" content="summary_large_image" />
- <meta name="twitter:title" content="Mi cuenta · TARIFA" />
+ <meta name="twitter:title" content="Mi cuenta · Tarifapp" />
  <meta name="twitter:description" content="Perfil, CV y oportunidades para diseñadores gráficos." />
  <meta name="twitter:image" content={ogImage} />
- <meta name="twitter:image:alt" content="TARIFA: perfil, CV y oportunidades para diseñadores." />
+ <meta name="twitter:image:alt" content="Tarifapp: perfil, CV y oportunidades para diseñadores." />
  {siteUrl && <link rel="canonical" href={`${siteUrl}/cuenta`} />}
  {siteUrl && <meta property="og:url" content={`${siteUrl}/cuenta`} />}
  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
  <link rel="manifest" href="/manifest.webmanifest" />
- <meta name="application-name" content="TARIFA" />
+ <meta name="application-name" content="Tarifapp" />
  </head>
  <body>
  <a class="skip-link" href="#main">Saltar al contenido</a>
  <header class="site-header">
   <div class="site-header-inner">
-  <a class="brand" href="/" aria-label="TARIFA, inicio">
+  <a class="brand" href="/" aria-label="Tarifapp, inicio">
    <span class="brand-mark">
-   <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
-    <rect width="64" height="64" rx="15" fill="currentColor"></rect>
-    <path d="M17 19h30v8H37v20h-10V27H17z" fill="#fff"></path>
-   </svg>
-   <span>Tarifa</span>
-   </span>
+   <img class="brand-icon" src="/brand/tarifa-icon.png" alt="" width="27" height="27" aria-hidden="true" />
+   <img class="brand-wordmark" src="/brand/tarifa-wordmark.png" alt="Tarifapp" width="150" height="30" />
+  </span>
      </a>
   <div class="header-actions">
    <a class="header-link" href="/">Calculadora</a>
@@ -192,7 +189,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     <p class="account-error" id="login-error" role="alert" hidden></p>
     <button class="submit" type="submit">Entrar a mi cuenta</button>
     <p class="account-note">
-    Tus datos se guardan en el backend de TARIFA. El uso para
+    Tus datos se guardan en el backend de Tarifapp. El uso para
     investigación es opcional y puedes retirarlo.
     <a href="/privacidad">Aviso de privacidad</a>.
     </p>
@@ -505,13 +502,13 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
      <div class="account-field">
      <label for="payout-clabe">CLABE interbancaria</label>
      <input id="payout-clabe" name="payoutClabe" type="text" inputmode="numeric" maxlength="18" placeholder="18 dígitos" />
-     <small>TARIFA cobra una comisión del 2% por pago procesado. Con Premium ($69 MXN/mes) la comisión de TARIFA es 0%.</small>
+     <small>Tarifapp cobra una comisión del 2% por pago procesado. Con Premium ($69 MXN/mes) la comisión de Tarifapp es 0%.</small>
      </div>
     </div>
     <div class="premium-box">
      <div>
       <strong>Premium · $69 MXN/mes</strong>
-      <p id="premium-hint">Activa Premium para quitar la comisión del 2% de TARIFA en tus cobros.</p>
+      <p id="premium-hint">Activa Premium para quitar la comisión del 2% de Tarifapp en tus cobros.</p>
      </div>
      <div class="premium-actions">
       <span class="status-pill" id="premium-status">Sin premium</span>
@@ -698,7 +695,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
       <small>
       Permito que mi perfil y el texto de mi CV se usen de
       forma anonimizada para investigación y para mejorar los
-      modelos de recomendación de TARIFA. Puedo retirar el
+      modelos de recomendación de Tarifapp. Puedo retirar el
       permiso cuando quiera; los conjuntos ya exportados no se
       pueden recuperar.
       </small>
@@ -820,7 +817,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   </section>
 
   <footer class="site-footer">
-  <span>TARIFA</span>
+  <span>Tarifapp</span>
   <span>Perfil y oportunidades · GDL</span>
   <a href="/">Calculadora</a>
   <a href="/preguntas-frecuentes">Preguntas frecuentes</a>
@@ -835,6 +832,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   clearToken,
   confirmPasswordReset,
   deleteCv,
+  createPremiumSubscription,
   getRecommendations,
   getSession,
   getToken,
@@ -1061,20 +1059,23 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   }
 
   function updateSubscriptionStatus(isSubscriber: boolean, preapprovalId: string): void {
-  const stateEl = document.querySelector<HTMLElement>("#subscription-state");
-  const hintEl = document.querySelector<HTMLElement>("#subscription-hint");
-  const linkEl = document.querySelector<HTMLAnchorElement>("#subscribe-link");
-  if (!stateEl || !hintEl) return;
-  if (isSubscriber) {
-   stateEl.textContent = "✅ Suscripción activa";
-   stateEl.style.color = "var(--success)";
-   hintEl.textContent = `Preapproval ID: ${preapprovalId || "—"}`;
-   if (linkEl) linkEl.style.display = "none";
-  } else {
-   stateEl.textContent = "Sin suscripción activa";
-   stateEl.style.color = "var(--muted-foreground)";
-   hintEl.textContent = "Suscríbete para eliminar la propina del 2% en tus cotizaciones.";
-   if (linkEl) linkEl.style.display = "inline-flex";
+  const statusEl = document.querySelector<HTMLElement>("#premium-status");
+  const hintEl = document.querySelector<HTMLElement>("#premium-hint");
+  const buttonEl = document.querySelector<HTMLButtonElement>("#premium-btn");
+  if (statusEl) {
+   statusEl.textContent = isSubscriber ? "Premium activo" : "Sin premium";
+  }
+  if (hintEl) {
+   hintEl.textContent = isSubscriber
+   ? "Premium activo: la comisión del 2% de Tarifapp es 0% en tus cobros."
+   : "Activa Premium para quitar la comisión del 2% de Tarifapp en tus cobros.";
+  }
+  if (buttonEl) {
+   buttonEl.textContent = isSubscriber ? "Premium activo" : "Activar Premium";
+   buttonEl.disabled = isSubscriber;
+  }
+  if (preapprovalId) {
+   buttonEl?.setAttribute("data-preapproval-id", preapprovalId);
   }
   }
 
@@ -1641,6 +1642,40 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   } finally {
    jobsRun.disabled = false;
    jobsRun.classList.remove("is-busy");
+  }
+  });
+
+  const premiumBtn =
+  document.querySelector<HTMLButtonElement>("#premium-btn");
+  premiumBtn?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  premiumBtn.disabled = true;
+  const label = premiumBtn.textContent;
+  premiumBtn.textContent = "Creando suscripción…";
+  setStatus(profileStatus, "Creando suscripción Premium…");
+  try {
+   const data = await createPremiumSubscription();
+   if (data.initPoint) {
+   window.location.href = data.initPoint;
+   return;
+   }
+   setStatus(
+   profileStatus,
+   "Suscripción creada. Completa el pago en Mercado Pago.",
+   false,
+   );
+   updateSubscriptionStatus(false, data.preapprovalId);
+  } catch (error) {
+   setStatus(
+   profileStatus,
+   apiErrorText(error, "No pudimos activar Premium."),
+   true,
+   );
+  } finally {
+   premiumBtn.disabled = currentUser?.profile.mpSubscriber ?? false;
+   premiumBtn.textContent = currentUser?.profile.mpSubscriber
+   ? "Premium activo"
+   : label || "Activar Premium";
   }
   });
 

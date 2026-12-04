@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tarifa-v1';
+const CACHE_NAME = 'tarifapp-v1';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -9,6 +9,11 @@ const STATIC_ASSETS = [
   '/favicon.svg',
   '/favicon-32.png',
   '/apple-touch-icon.png',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icon-maskable-512.png',
+  '/brand/tarifa-icon.png',
+  '/brand/tarifa-wordmark.png',
   '/manifest.webmanifest',
   '/og.png',
 ];

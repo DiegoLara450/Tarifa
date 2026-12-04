@@ -1,6 +1,6 @@
-# TARIFA
+# Tarifapp
 
-Calculadora de honorarios para estudiantes y egresados de Diseño Gráfico del
+Calculadora de honorarios para estudiantes y egresados de carreras creativas
  (Guadalajara). El frontend está hecho con Astro y el backend con Django.
 
 Responde ocho preguntas —tipo de proyecto, nivel, complejidad, urgencia, rondas
@@ -167,7 +167,7 @@ Abre `http://localhost:4321`. Si el backend corre en otro puerto u host, cambia
 2. En Render elige **New → Blueprint** y selecciona el repositorio. El archivo
   `render.yaml` de la raíz crea el servicio con `rootDir: backend`.
 3. Cuando Render te pida `CORS_ALLOWED_ORIGINS`, escribe la URL de Netlify
-  (por ejemplo `https://tarifa-tarifa.netlify.app`). La regex de `*.netlify.app`
+  (por ejemplo `https://tretch.netlify.app`). La regex de `*.netlify.app`
   ya está configurada para previews.
 4. Define `INSIGHTS_TOKEN` con un secreto largo. Sin él, el panel interno
   responde 503. Opcionalmente ajusta `QUOTE_ANALYTICS_ENABLED` y
@@ -189,7 +189,7 @@ puede tardar en despertar.
 ## Precios
 
 Las tarifas están en MXN y son una referencia para Guadalajara, 2026. No son una
-tarifa oficial del . Para ajustar el modelo edita
+tarifa oficial. Para ajustar el modelo edita
 `backend/quotes/pricing.py`: ahí viven las horas por proyecto, las tarifas por
 nivel y los factores de complejidad, urgencia, derechos y cliente.
 

@@ -34,23 +34,23 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   }
   })();
  </script>
- <title>Términos y Condiciones · TARIFA</title>
+ <title>Términos y Condiciones · Tarifapp</title>
  <meta
   name="description"
-  content="Términos y condiciones de uso de la calculadora de honorarios y suscripción de TARIFA."
+  content="Términos y condiciones de uso de la calculadora de honorarios y suscripción de Tarifapp."
  />
- <meta property="og:title" content="Términos y Condiciones · TARIFA" />
+ <meta property="og:title" content="Términos y Condiciones · Tarifapp" />
  <meta
   property="og:description"
-  content="Términos de uso de TARIFA, la calculadora de honorarios para diseño gráfico."
+  content="Términos de uso de Tarifapp, la calculadora de honorarios para diseño gráfico."
  />
  <meta property="og:type" content="website" />
- <meta property="og:site_name" content="TARIFA" />
+ <meta property="og:site_name" content="Tarifapp" />
  <meta property="og:locale" content="es_MX" />
  <meta property="og:image" content={ogImage} />
  <meta name="twitter:card" content="summary_large_image" />
- <meta name="twitter:title" content="Términos y Condiciones · TARIFA" />
- <meta name="twitter:description" content="Términos de uso de TARIFA." />
+ <meta name="twitter:title" content="Términos y Condiciones · Tarifapp" />
+ <meta name="twitter:description" content="Términos de uso de Tarifapp." />
  <meta name="twitter:image" content={ogImage} />
  {siteUrl && <link rel="canonical" href={`${siteUrl}/terminos-y-condiciones`} />}
  {siteUrl && <meta property="og:url" content={`${siteUrl}/terminos-y-condiciones`} />}
@@ -58,20 +58,17 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
  <link rel="manifest" href="/manifest.webmanifest" />
- <meta name="application-name" content="TARIFA" />
+ <meta name="application-name" content="Tarifapp" />
  </head>
  <body>
  <a class="skip-link" href="#main">Saltar al contenido</a>
  <header class="site-header">
   <div class="site-header-inner">
-  <a class="brand" href="/" aria-label="TARIFA, inicio">
+  <a class="brand" href="/" aria-label="Tarifapp, inicio">
    <span class="brand-mark">
-   <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
-    <rect width="64" height="64" rx="15" fill="currentColor"></rect>
-    <path d="M17 19h30v8H37v20h-10V27H17z" fill="#fff"></path>
-   </svg>
-   <span>Tarifa</span>
-   </span>
+   <img class="brand-icon" src="/brand/tarifa-icon.png" alt="" width="27" height="27" aria-hidden="true" />
+   <img class="brand-wordmark" src="/brand/tarifa-wordmark.png" alt="Tarifapp" width="150" height="30" />
+  </span>
      </a>
   <div class="header-actions">
    <nav class="header-meta" aria-label="Contexto de la calculadora">
@@ -125,7 +122,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   </h1>
   <p class="lead">
    Reglas de uso de la calculadora de honorarios y la suscripción de
-   TARIFA. Última actualización: diciembre 2026.
+   Tarifapp. Última actualización: diciembre 2026.
   </p>
   </section>
 
@@ -133,7 +130,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <section>
    <h2>1. Aceptación de los términos</h2>
    <p>
-   Al usar TARIFA (la calculadora de honorarios en tarifa-tarifa.com)
+   Al usar Tarifapp (la calculadora de honorarios)
    aceptas estos Términos y Condiciones. Si no estás de acuerdo, no
    uses el servicio.
    </p>
@@ -142,29 +139,33 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <section>
    <h2>2. Descripción del servicio</h2>
    <p>
-   TARIFA es una calculadora de referencia para estudiantes y egresados
-   . Los precios generados son estimaciones,
-   no tarifas oficiales del ni comprobantes fiscales.
+   Tarifapp es una calculadora de referencia para estudiantes y egresados
+   de carreras creativas. Los precios generados son estimaciones,
+   no tarifas oficiales ni comprobantes fiscales.
    </p>
   </section>
 
   <section>
    <h2>3. Suscripción y pago</h2>
    <p>
-   La suscripción opcional a TARIFA cuesta $69 MXN por mes y se paga a
-   través de Mercado Pago. Al suscribirte, se elimina la propina del 2
-   % aplicada a las cotizaciones. El cargo es recurrente mensual.
-   Puedes cancelar en cualquier momento desde tu cuenta de Mercado
-   Pago. TARIFA no almacena datos de tarjetas de crédito.
+   La suscripción opcional Tarifapp Premium cuesta $69 MXN por mes y
+   se paga a través de Mercado Pago. Al suscribirte, se elimina la
+   comisión de Tarifapp del 2 % aplicada a los pagos de tus
+   cotizaciones. El cargo es recurrente mensual. Puedes cancelar en
+   cualquier momento desde tu cuenta de Mercado Pago. Tarifapp no
+   almacena datos de tarjetas de crédito.
    </p>
   </section>
 
   <section>
-   <h2>4. Propina para TARIFA</h2>
+   <h2>4. Comisión por pago</h2>
    <p>
-   Todas las cotizaciones incluyen una propina fija del 2 % para
-   mantener la web, salvo que tengas una suscripción activa. Este
-   porcentaje no es negociable desde la calculadora.
+   Cuando generas un link de pago desde una cotización, Tarifapp cobra
+   una comisión del 2 % sobre el monto del pago para mantener la web,
+   salvo que tengas una suscripción Premium activa. La comisión se
+   muestra en el PDF y no es negociable desde la calculadora. El resto
+   del pago se abona a la cuenta de depósito que registres, conforme a
+   la configuración de Mercado Pago.
    </p>
   </section>
 
@@ -174,7 +175,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    La calculadora funciona sin registro y no envía tus datos a ningún
    servidor. Las cotizaciones guardadas y los clientes frecuentes
    quedan solo en tu navegador (localStorage). Si creas una cuenta en
-   /cuenta, tu perfil y CV se guardan en el backend de TARIFA bajo tu
+   /cuenta, tu perfil y CV se guardan en el backend de Tarifapp bajo tu
    consentimiento. Revisa nuestro <a href="/privacidad">Aviso de
    privacidad</a>.
    </p>
@@ -183,7 +184,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <section>
    <h2>6. Limitación de responsabilidad</h2>
    <p>
-   TARIFA no se hace responsable por decisiones de precio, pérdidas o
+   Tarifapp no se hace responsable por decisiones de precio, pérdidas o
    daños derivados del uso de las cotizaciones generadas. Tú eres el
    único responsable de negociar y acordar los términos finales con tus
    clientes.
@@ -193,8 +194,8 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <section>
    <h2>7. Propiedad intelectual</h2>
    <p>
-   Todo el contenido de TARIFA (texto, diseño, código, logotipo) es
-   propiedad de TARIFA y está protegido por derechos de autor.
+   Todo el contenido de Tarifapp (texto, diseño, código, logotipo) es
+   propiedad de Tarifapp y está protegido por derechos de autor.
    No puedes reproducirlo sin autorización.
    </p>
   </section>
@@ -226,7 +227,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   </div>
 
   <footer class="site-footer">
-  <span>TARIFA</span>
+  <span>Tarifapp</span>
   <span>Términos y condiciones · GDL</span>
   <a href="/">Calculadora</a>
   <a href="/privacidad">Privacidad</a>

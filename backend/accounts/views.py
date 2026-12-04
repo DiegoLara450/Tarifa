@@ -322,12 +322,12 @@ def password_reset_request(request: HttpRequest) -> JsonResponse:
     reset_url = f"{base_url}/cuenta#/reset/{uid}/{token}"
     
     send_mail(
-      subject="Restablece tu contraseña · TARIFA",
+      subject="Restablece tu contraseña · Tarifapp",
       message=f"Hola {user.first_name or user.username},\n\n"
           f"Pulsa el siguiente enlace para restablecer tu contraseña:\n{reset_url}\n\n"
           f"El enlace expira en 24 horas.\n\n"
           f"Si no solicitaste esto, ignora este correo.\n\n"
-          f"— TARIFA",
+          f"— Tarifapp",
       from_email=settings.DEFAULT_FROM_EMAIL,
       recipient_list=[email],
       fail_silently=False,

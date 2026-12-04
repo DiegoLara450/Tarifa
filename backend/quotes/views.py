@@ -68,7 +68,7 @@ def _platform_fee(amount_mxn: int, *, is_premium: bool) -> int:
 def index(request: HttpRequest) -> JsonResponse:
   return JsonResponse(
     {
-      "service": "TARIFA API",
+      "service": "Tarifapp API",
       "status": "ok",
       "currency": CURRENCY,
       "endpoints": {
@@ -331,7 +331,7 @@ def create_premium_subscription(request: Request) -> JsonResponse:
   public_base = (getattr(settings, "PUBLIC_SITE_URL", "") or "").rstrip("/")
   back_url = f"{public_base}/cuenta" if public_base else "https://www.mercadopago.com.mx"
   payload = {
-    "reason": "TARIFA Premium",
+    "reason": "Tarifapp Premium",
     "auto_recurring": {
       "frequency": 1,
       "frequency_type": "months",

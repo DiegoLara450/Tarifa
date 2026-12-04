@@ -9,20 +9,34 @@ export default defineConfig({
    VitePWA({
     registerType: 'autoUpdate',
     manifest: {
-     name: 'TARIFA',
-     short_name: 'TARIFA',
-     description: 'Calculadora de honorarios para estudiantes de Diseño Gráfico del ',
-     theme_color: '#000000',
+     name: 'Tarifapp',
+     short_name: 'Tarifapp',
+     description: 'Calculadora de honorarios y oportunidades para estudiantes y egresados de carreras creativas.',
+     theme_color: '#00628b',
      background_color: '#f5f5f7',
      display: 'standalone',
      orientation: 'portrait',
+     lang: 'es-MX',
      scope: '/',
      start_url: '/',
      icons: [
       {
-       src: '/favicon-32.png',
-       sizes: '32x32',
+       src: '/icon-192.png',
+       sizes: '192x192',
        type: 'image/png',
+       purpose: 'any',
+      },
+      {
+       src: '/icon-512.png',
+       sizes: '512x512',
+       type: 'image/png',
+       purpose: 'any',
+      },
+      {
+       src: '/icon-maskable-512.png',
+       sizes: '512x512',
+       type: 'image/png',
+       purpose: 'maskable',
       },
       {
        src: '/apple-touch-icon.png',

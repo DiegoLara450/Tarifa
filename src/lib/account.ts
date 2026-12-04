@@ -237,6 +237,16 @@ export async function confirmPasswordReset(uid: string, token: string, password:
   });
 }
 
+export async function createPremiumSubscription(): Promise<{
+  preapprovalId: string;
+  initPoint: string;
+}> {
+  return api<{ preapprovalId: string; initPoint: string }>(
+    "/api/premium/subscription",
+    { method: "POST" },
+  );
+}
+
 export async function getRecommendations(): Promise<Recommendations> {
   return api("/api/jobs/recommendations");
 }

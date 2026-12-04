@@ -34,22 +34,22 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   }
   })();
  </script>
- <title>Preguntas frecuentes · TARIFA</title>
+ <title>Preguntas frecuentes · Tarifapp</title>
  <meta
   name="description"
   content="Respuestas sobre cómo funciona la calculadora de honorarios, IVA, anticipo, derechos de autor y vigencia de la cotización."
  />
- <meta property="og:title" content="Preguntas frecuentes · TARIFA" />
+ <meta property="og:title" content="Preguntas frecuentes · Tarifapp" />
  <meta
   property="og:description"
   content="Todo lo que necesitas saber para cotizar tu diseño con confianza."
  />
  <meta property="og:type" content="website" />
- <meta property="og:site_name" content="TARIFA" />
+ <meta property="og:site_name" content="Tarifapp" />
  <meta property="og:locale" content="es_MX" />
  <meta property="og:image" content={ogImage} />
  <meta name="twitter:card" content="summary_large_image" />
- <meta name="twitter:title" content="Preguntas frecuentes · TARIFA" />
+ <meta name="twitter:title" content="Preguntas frecuentes · Tarifapp" />
  <meta name="twitter:description" content="Respuestas sobre cómo funciona la calculadora de honorarios." />
  <meta name="twitter:image" content={ogImage} />
  {siteUrl && <link rel="canonical" href={`${siteUrl}/preguntas-frecuentes`} />}
@@ -58,20 +58,17 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
  <link rel="manifest" href="/manifest.webmanifest" />
- <meta name="application-name" content="TARIFA" />
+ <meta name="application-name" content="Tarifapp" />
  </head>
  <body>
  <a class="skip-link" href="#main">Saltar al contenido</a>
  <header class="site-header">
   <div class="site-header-inner">
-  <a class="brand" href="/" aria-label="TARIFA, inicio">
+  <a class="brand" href="/" aria-label="Tarifapp, inicio">
    <span class="brand-mark">
-   <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
-    <rect width="64" height="64" rx="15" fill="currentColor"></rect>
-    <path d="M17 19h30v8H37v20h-10V27H17z" fill="#fff"></path>
-   </svg>
-   <span>Tarifa</span>
-   </span>
+   <img class="brand-icon" src="/brand/tarifa-icon.png" alt="" width="27" height="27" aria-hidden="true" />
+   <img class="brand-wordmark" src="/brand/tarifa-wordmark.png" alt="Tarifapp" width="150" height="30" />
+  </span>
      </a>
   <div class="header-actions">
    <nav class="header-meta" aria-label="Contexto de la calculadora">
@@ -172,39 +169,38 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <section>
    <h2>¿Cuánto tiempo es válida una cotización?</h2>
    <p>
-   Las cotizaciones generadas en TARIFA tienen una vigencia de 30
+   Las cotizaciones generadas en Tarifapp tienen una vigencia de 30
    días. Después de ese plazo, los precios pueden cambiar según tu
    experiencia y el mercado. El PDF incluye la fecha de expiración.
    </p>
   </section>
 
   <section>
-   <h2>¿Qué es la propina para TARIFA?</h2>
+   <h2>¿Qué es la comisión de Tarifapp?</h2>
    <p>
-   Es un porcentaje fijo del 2 % que se aplica al total de la
-   cotización para apoyar el mantenimiento de la web. Aparece como una
-   fila separada en el desglose y en el PDF.
+   Es un porcentaje fijo del 2 % sobre el monto del pago que se genera
+   desde tu cotización, para apoyar el mantenimiento de la web. Se
+   muestra en el PDF y en el link de pago.
    </p>
   </section>
 
   <section>
-   <h2>¿Cómo puedo quitar la propina del 2 %?</h2>
+   <h2>¿Cómo puedo quitar la comisión del 2 %?</h2>
    <p>
-   Suscribiéndote a TARIFA por $69 MXN al mes. Como suscriptor, la
-   propina se elimina de todas tus cotizaciones. El cargo es recurrente
-   y puedes gestionarlo desde tu cuenta.
+   Suscribiéndote a Tarifapp Premium por $69 MXN al mes. Como
+   suscriptor, la comisión se elimina de todos tus cobros. El cargo es
+   recurrente y puedes gestionarlo desde tu cuenta.
    </p>
   </section>
 
   <section>
    <h2>¿Es seguro capturar datos de pago?</h2>
    <p>
-   La calculadora no almacena tarjetas ni datos bancarios en ningún
-   servidor. El campo "Referencia interna de pago" queda solo en tu
-   navegador y <strong>no se imprime en el PDF</strong>. No uses ese
-   campo para números de tarjeta completos ni contraseñas. Acuerda los
-   datos de depósito por separado con tu cliente y conserva el comprobante
-   de transferencia como respaldo.
+   No almacenamos números de tarjeta: los pagos se procesan con
+   Mercado Pago. Si guardas tu CLABE en tu cuenta, se usa solo para
+   identificar tu cuenta de depósito y no se imprime en el PDF. No uses
+   el campo de referencia interna para números de tarjeta completos ni
+   contraseñas. Conserva el comprobante de cada pago como respaldo.
    </p>
   </section>
 
@@ -214,7 +210,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    La calculadora funciona sin registro y no envía tus datos a ningún
    servidor. Las cotizaciones guardadas en el historial se quedan solo
    en tu navegador (localStorage). Si creas una cuenta en /cuenta, tu
-   perfil y CV se guardan en el backend de TARIFA bajo tu consentimiento.
+   perfil y CV se guardan en el backend de Tarifapp bajo tu consentimiento.
    </p>
   </section>
 
@@ -236,7 +232,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   </div>
 
   <footer class="site-footer">
-  <span>TARIFA</span>
+  <span>Tarifapp</span>
   <span>Preguntas frecuentes · GDL</span>
   <a href="/">Calculadora</a>
   <a href="/privacidad">Privacidad</a>
