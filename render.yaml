@@ -1,8 +1,4 @@
 services:
-  - type: postgresql
-    name: tarifa-db
-    plan: starter
-
   - type: web
     name: tarifa-api
     runtime: python
@@ -11,8 +7,6 @@ services:
     buildCommand: pip install -r requirements.txt && python manage.py migrate
     startCommand: gunicorn tarifa.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /api/health
-    databases:
-      - tarifa-db
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.3
@@ -20,6 +14,8 @@ services:
         value: "false"
       - key: DATABASE_SSL_REQUIRE
         value: "true"
+      - key: DATABASE_URL
+        sync: false
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: ALLOWED_HOSTS
