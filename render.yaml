@@ -1,0 +1,72 @@
+services:
+  - type: postgresql
+    name: tarifa-db
+    plan: starter
+
+  - type: web
+    name: tarifa-api
+    runtime: python
+    rootDir: backend
+    plan: starter
+    buildCommand: pip install -r requirements.txt && python manage.py migrate
+    startCommand: gunicorn tarifa.wsgi:application --bind 0.0.0.0:$PORT
+    healthCheckPath: /api/health
+    databases:
+      - tarifa-db
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DATABASE_SSL_REQUIRE
+        value: "true"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: PUBLIC_SITE_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: CORS_ALLOWED_ORIGIN_REGEXES
+        value: "^https://.*\\.netlify\\.app$"
+      - key: JOBS_AI_API_KEY
+        sync: false
+      - key: JOBS_AI_MODEL
+        value: gpt-4o-mini
+      - key: QUOTE_ANALYTICS_ENABLED
+        value: "true"
+      - key: RESEARCH_CONSENT_VERSION
+        value: "2026-12"
+      - key: INSIGHTS_TOKEN
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: RATELIMIT_ENABLE
+        value: "false"
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "true"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MP_PUBLIC_KEY
+        sync: false
+      - key: MP_WEBHOOK_URL
+        sync: false
+      - key: MERCADO_PAGO_WEBHOOK_SECRET
+        sync: false
+      - key: PLATFORM_FEE_PERCENT
+        value: "2"
+      - key: PREMIUM_PLAN_PRICE_MXN
+        value: "69"
