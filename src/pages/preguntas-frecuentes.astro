@@ -1,0 +1,246 @@
+---
+import "../styles/global.css";
+
+const siteUrl = (import.meta.env.PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
+---
+
+<!doctype html>
+<html lang="es-MX">
+ <head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content="#f5f5f7"
+ />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: dark)"
+  content="#000000"
+ />
+ <meta name="color-scheme" content="light dark" />
+ <script is:inline>
+  (() => {
+  try {
+   const stored = localStorage.getItem("tarifa-theme");
+   const dark = stored
+   ? stored === "dark"
+   : window.matchMedia("(prefers-color-scheme: dark)").matches;
+   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch {
+   document.documentElement.dataset.theme = "light";
+  }
+  })();
+ </script>
+ <title>Preguntas frecuentes · TARIFA</title>
+ <meta
+  name="description"
+  content="Respuestas sobre cómo funciona la calculadora de honorarios, IVA, anticipo, derechos de autor y vigencia de la cotización."
+ />
+ <meta property="og:title" content="Preguntas frecuentes · TARIFA" />
+ <meta
+  property="og:description"
+  content="Todo lo que necesitas saber para cotizar tu diseño con confianza."
+ />
+ <meta property="og:type" content="website" />
+ <meta property="og:site_name" content="TARIFA" />
+ <meta property="og:locale" content="es_MX" />
+ <meta property="og:image" content={ogImage} />
+ <meta name="twitter:card" content="summary_large_image" />
+ <meta name="twitter:title" content="Preguntas frecuentes · TARIFA" />
+ <meta name="twitter:description" content="Respuestas sobre cómo funciona la calculadora de honorarios." />
+ <meta name="twitter:image" content={ogImage} />
+ {siteUrl && <link rel="canonical" href={`${siteUrl}/preguntas-frecuentes`} />}
+ {siteUrl && <meta property="og:url" content={`${siteUrl}/preguntas-frecuentes`} />}
+ <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+ <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+ <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+ <link rel="manifest" href="/manifest.webmanifest" />
+ <meta name="application-name" content="TARIFA" />
+ </head>
+ <body>
+ <a class="skip-link" href="#main">Saltar al contenido</a>
+ <header class="site-header">
+  <div class="site-header-inner">
+  <a class="brand" href="/" aria-label="TARIFA, inicio">
+   <span class="brand-mark">
+   <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="15" fill="currentColor"></rect>
+    <path d="M17 19h30v8H37v20h-10V27H17z" fill="#fff"></path>
+   </svg>
+   <span>Tarifa</span>
+   </span>
+     </a>
+  <div class="header-actions">
+   <nav class="header-meta" aria-label="Contexto de la calculadora">
+   <span class="tag tag-accent">MXN · 2026</span>
+   </nav>
+   <a class="header-link" href="/">Calculadora</a>
+   <a class="header-link" href="/cuenta">Mi cuenta</a>
+   <button
+   class="theme-toggle"
+   id="theme-toggle"
+   type="button"
+   aria-label="Cambiar a modo oscuro"
+   aria-pressed="false"
+   title="Cambiar tema"
+   >
+   <svg
+    class="icon-moon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <path d="M20.2 14.5A8.4 8.4 0 0 1 9.5 3.8 8.7 8.7 0 1 0 20.2 14.5Z"></path>
+   </svg>
+   <svg
+    class="icon-sun"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <circle cx="12" cy="12" r="4.2"></circle>
+    <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+   </svg>
+   </button>
+  </div>
+  </div>
+ </header>
+
+ <main class="page legal-page" id="main">
+  <section class="legal-hero" aria-labelledby="faq-title">
+  <h1 id="faq-title">
+   Preguntas
+   <span>frecuentes</span>
+  </h1>
+  <p class="lead">
+   Todo lo que necesitas saber para cotizar tu diseño con confianza y
+   profesionalismo.
+  </p>
+  </section>
+
+  <div class="legal-card">
+  <section>
+   <h2>¿Cómo se calcula el precio?</h2>
+   <p>
+   El cálculo parte de las horas típicas del proyecto, tu nivel de
+   experiencia y la tarifa por hora de referencia para Guadalajara. Se
+   aplican factores por complejidad, urgencia, derechos de uso, tipo de
+   cliente y rondas extra de cambios. Nunca es una tarifa oficial: es
+   una referencia para que negocies con tu cliente.
+   </p>
+  </section>
+
+  <section>
+   <h2>¿Qué es el anticipo del 50 %?</h2>
+   <p>
+   Se recomienda pedir el 50 % antes de empezar el trabajo y el resto
+   contra entrega. Así te proteges de cancelaciones y aseguras cobro
+   por tu tiempo. El PDF ya incluye el monto del anticipo calculado.
+   </p>
+  </section>
+
+  <section>
+   <h2>¿El total incluye IVA?</h2>
+   <p>
+   Solo si marcas "Necesito factura" en el formulario. En ese caso se
+   suma el 16 % de IVA al total. Si no facturas, el precio se muestra
+   sin IVA. Recuerda emitir tu factura cuando corresponda.
+   </p>
+  </section>
+
+  <section>
+   <h2>¿Qué son los derechos de uso?</h2>
+   <p>
+   Definen cómo puede usar el cliente tu trabajo: solo para su
+   portafolio, uso comercial local, nacional o cesión total. Mientras
+   más amplio sea el uso, más alto es el precio, porque el cliente
+   adquiere más derechos sobre tu creación.
+   </p>
+  </section>
+
+  <section>
+   <h2>¿Cuánto tiempo es válida una cotización?</h2>
+   <p>
+   Las cotizaciones generadas en TARIFA tienen una vigencia de 30
+   días. Después de ese plazo, los precios pueden cambiar según tu
+   experiencia y el mercado. El PDF incluye la fecha de expiración.
+   </p>
+  </section>
+
+  <section>
+   <h2>¿Qué es la propina para TARIFA?</h2>
+   <p>
+   Es un porcentaje fijo del 2 % que se aplica al total de la
+   cotización para apoyar el mantenimiento de la web. Aparece como una
+   fila separada en el desglose y en el PDF.
+   </p>
+  </section>
+
+  <section>
+   <h2>¿Cómo puedo quitar la propina del 2 %?</h2>
+   <p>
+   Suscribiéndote a TARIFA por $69 MXN al mes. Como suscriptor, la
+   propina se elimina de todas tus cotizaciones. El cargo es recurrente
+   y puedes gestionarlo desde tu cuenta.
+   </p>
+  </section>
+
+  <section>
+   <h2>¿Es seguro capturar datos de pago?</h2>
+   <p>
+   La calculadora no almacena tarjetas ni datos bancarios en ningún
+   servidor. El campo "Referencia interna de pago" queda solo en tu
+   navegador y <strong>no se imprime en el PDF</strong>. No uses ese
+   campo para números de tarjeta completos ni contraseñas. Acuerda los
+   datos de depósito por separado con tu cliente y conserva el comprobante
+   de transferencia como respaldo.
+   </p>
+  </section>
+
+  <section>
+   <h2>¿Mis datos se guardan?</h2>
+   <p>
+   La calculadora funciona sin registro y no envía tus datos a ningún
+   servidor. Las cotizaciones guardadas en el historial se quedan solo
+   en tu navegador (localStorage). Si creas una cuenta en /cuenta, tu
+   perfil y CV se guardan en el backend de TARIFA bajo tu consentimiento.
+   </p>
+  </section>
+
+  <section>
+   <h2>¿Puedo usar la cotización como factura?</h2>
+   <p>
+   No. El PDF es una cotización o propuesta de diseño, no un comprobante
+   fiscal. Si necesitas facturar, marca "Necesito factura" para incluir
+   el IVA y emite tu propia factura a través de tu contador o sistema de
+   facturación.
+   </p>
+  </section>
+  </div>
+
+  <div class="legal-footer-links">
+  <a href="/">Calculadora</a>
+  <a href="/cuenta">Mi cuenta</a>
+  <a href="/privacidad">Aviso de privacidad</a>
+  </div>
+
+  <footer class="site-footer">
+  <span>TARIFA</span>
+  <span>Preguntas frecuentes · GDL</span>
+  <a href="/">Calculadora</a>
+  <a href="/privacidad">Privacidad</a>
+  </footer>
+ </main>
+ </body>
+</html>

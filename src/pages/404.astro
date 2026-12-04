@@ -1,0 +1,154 @@
+---
+import "../styles/global.css";
+---
+
+<!doctype html>
+<html lang="es-MX">
+ <head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content="#f5f5f7"
+ />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: dark)"
+  content="#000000"
+ />
+ <meta name="color-scheme" content="light dark" />
+ <meta name="robots" content="noindex" />
+ <script is:inline>
+  (() => {
+  try {
+   const stored = localStorage.getItem("tarifa-theme");
+   const dark = stored
+   ? stored === "dark"
+   : window.matchMedia("(prefers-color-scheme: dark)").matches;
+   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch {
+   document.documentElement.dataset.theme = "light";
+  }
+  })();
+ </script>
+ <title>Página no encontrada · TARIFA</title>
+ <meta
+  name="description"
+  content="La página que buscas no existe. Vuelve a la calculadora o entra a tu cuenta."
+ />
+ <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+ <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+ <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+ <link rel="manifest" href="/manifest.webmanifest" />
+ <meta name="application-name" content="TARIFA" />
+ </head>
+ <body>
+ <a class="skip-link" href="#main">Saltar al contenido</a>
+ <header class="site-header">
+  <div class="site-header-inner">
+  <a class="brand" href="/" aria-label="TARIFA, inicio">
+   <span class="brand-mark">
+   <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="15" fill="currentColor"></rect>
+    <path d="M17 19h30v8H37v20h-10V27H17z" fill="#fff"></path>
+   </svg>
+   <span>Tarifa</span>
+   </span>
+     </a>
+  <div class="header-actions">
+   <a class="header-link" href="/">Calculadora</a>
+   <button
+   class="theme-toggle"
+   id="theme-toggle"
+   type="button"
+   aria-label="Cambiar a modo oscuro"
+   aria-pressed="false"
+   title="Cambiar tema"
+   >
+   <svg
+    class="icon-moon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <path d="M20.2 14.5A8.4 8.4 0 0 1 9.5 3.8 8.7 8.7 0 1 0 20.2 14.5Z"></path>
+   </svg>
+   <svg
+    class="icon-sun"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <circle cx="12" cy="12" r="4.2"></circle>
+    <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+   </svg>
+   </button>
+  </div>
+  </div>
+ </header>
+
+ <main class="page legal-page" id="main">
+  <section class="hero legal-hero" aria-labelledby="notfound-title">
+  <p class="eyebrow">Error 404</p>
+  <h1 id="notfound-title">Esta página no existe.</h1>
+  <p class="lead">
+   Puede que el enlace esté mal escrito o que la página se haya movido.
+   La calculadora y tu cuenta siguen disponibles.
+  </p>
+  <nav class="legal-footer-links" aria-label="Enlaces de regreso">
+   <a href="/">Ir a la calculadora</a>
+   <a href="/cuenta">Entrar a mi cuenta</a>
+   <a href="/privacidad">Aviso de privacidad</a>
+  </nav>
+  </section>
+
+  <footer class="site-footer">
+  <span>TARIFA</span>
+  <span>Hecho para la comunidad creativa · GDL</span>
+  </footer>
+ </main>
+
+ <script>
+  const header = document.querySelector<HTMLElement>(".site-header");
+  if (header) {
+  const syncHeader = () =>
+   header.classList.toggle("is-scrolled", window.scrollY > 8);
+  syncHeader();
+  window.addEventListener("scroll", syncHeader, { passive: true });
+  }
+
+  const themeToggle = document.querySelector<HTMLButtonElement>("#theme-toggle");
+  if (themeToggle) {
+  const root = document.documentElement;
+  const sync = () => {
+   const dark = root.dataset.theme === "dark";
+   themeToggle.setAttribute("aria-pressed", String(dark));
+   themeToggle.setAttribute(
+   "aria-label",
+   dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+   );
+  };
+  sync();
+  themeToggle.addEventListener("click", () => {
+   const dark = root.dataset.theme === "dark";
+   root.dataset.theme = dark ? "light" : "dark";
+   try {
+   localStorage.setItem("tarifa-theme", dark ? "light" : "dark");
+   } catch {
+   // Sin almacenamiento.
+   }
+   sync();
+  });
+  }
+ </script>
+ </body>
+</html>

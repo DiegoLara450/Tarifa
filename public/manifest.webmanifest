@@ -1,0 +1,29 @@
+{
+ "name": "TARIFA · Honorarios de diseño",
+ "short_name": "TARIFA",
+ "description": "Calculadora de honorarios, cotizaciones y oportunidades para estudiantes y egresados de Diseño Gráfico del .",
+ "lang": "es-MX",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#f5f5f7",
+ "theme_color": "#0071e3",
+ "icons": [
+  {
+   "src": "/favicon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "/favicon-32.png",
+   "sizes": "32x32",
+   "type": "image/png"
+  },
+  {
+   "src": "/apple-touch-icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}

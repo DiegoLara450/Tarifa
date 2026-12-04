@@ -1,0 +1,145 @@
+---
+const stats = [
+  ["Horas estimadas", "stat-hours"],
+  ["Por hora", "stat-rate"],
+  ["Anticipo 50%", "stat-deposit"],
+];
+---
+
+<div class="panel-head">
+  <span class="panel-num">02</span>
+  <div>
+    <h2>Tu tarifa</h2>
+    <p>El desglose completo para que puedas explicar tu precio sin titubear.</p>
+  </div>
+</div>
+
+<div class="result-card" id="result-card" aria-live="polite" aria-busy="false">
+  <div class="print-letterhead">
+    <img class="print-logo" id="print-logo" alt="" hidden />
+    <div class="print-letterhead-meta">
+      <p class="print-doc-title">Cotización de diseño</p>
+      <p class="print-doc-sub" id="print-date">Guadalajara, Jalisco</p>
+    </div>
+  </div>
+
+  <div class="result-brand" id="result-brand" hidden>
+    <img id="result-logo" alt="Logotipo del estudio" />
+    <div class="result-brand-meta">
+      <span class="result-brand-title">Cotización de diseño</span>
+      <span class="result-brand-sub" id="result-brand-sub">Guadalajara · 2026</span>
+    </div>
+  </div>
+
+  <div class="result-topline">
+    <p class="result-label" id="result-label">Cobro recomendado</p>
+    <div class="currency-switch" role="group" aria-label="Moneda de la cotización">
+      <button
+        class="currency-option is-active"
+        type="button"
+        data-currency="MXN"
+        aria-pressed="true"
+      >MXN</button>
+      <button
+        class="currency-option"
+        type="button"
+        data-currency="USD"
+        aria-pressed="false"
+      >USD</button>
+    </div>
+  </div>
+
+  <div class="price-options" role="group" aria-label="Elige el precio que vas a cotizar">
+    <button class="price-option" type="button" data-tier="baja" aria-pressed="false">
+      <span class="price-option-label">Baja</span>
+      <span class="price-option-value" id="price-low">$—</span>
+      <span class="price-option-note">Más accesible</span>
+    </button>
+    <button
+      class="price-option is-active"
+      type="button"
+      data-tier="recomendada"
+      aria-pressed="true"
+    >
+      <span class="price-option-label">Recomendada</span>
+      <span class="price-option-value" id="price-mid">$—</span>
+      <span class="price-option-note">Sugerida</span>
+    </button>
+    <button class="price-option" type="button" data-tier="alta" aria-pressed="false">
+      <span class="price-option-label">Alta</span>
+      <span class="price-option-value" id="price-high">$—</span>
+      <span class="price-option-note">Más margen</span>
+    </button>
+  </div>
+
+  <p class="print-total-label">Total del proyecto</p>
+  <p class="result-total"><span id="result-total">$—</span> <small id="result-currency">MXN</small></p>
+  <p class="result-range" id="result-range">Completa el formulario y presiona calcular.</p>
+  <p class="result-meta" id="result-tax-note">Precio de referencia · Guadalajara, 2026</p>
+  <p class="result-fx" id="result-fx" hidden></p>
+  <p class="print-tax" id="print-tax">Precios sin IVA</p>
+
+  <div class="print-details">
+    <div class="print-detail">
+      <span>Proyecto</span>
+      <strong id="print-project">—</strong>
+    </div>
+    <div class="print-detail">
+      <span>Cliente</span>
+      <strong id="print-client">—</strong>
+    </div>
+    <div class="print-detail">
+      <span>Derechos de uso</span>
+      <strong id="print-rights">—</strong>
+    </div>
+    <div class="print-detail">
+      <span>Incluye</span>
+      <strong id="print-extras">Sin extras</strong>
+    </div>
+    <div class="print-detail">
+      <span>Tiempo estimado</span>
+      <strong id="print-hours">—</strong>
+    </div>
+    <div class="print-detail">
+      <span>Anticipo (50%)</span>
+      <strong id="print-deposit">—</strong>
+    </div>
+  </div>
+
+  <div id="result-body" hidden>
+    <div class="stat-grid">
+      {
+        stats.map(([label, id]) => (
+          <div class="stat">
+            <span class="stat-label">{label}</span>
+            <span class="stat-value" id={id}>—</span>
+          </div>
+        ))
+      }
+    </div>
+
+    <p class="print-breakdown-title">Desglose del precio</p>
+    <ul class="breakdown" id="result-breakdown"></ul>
+
+    <p class="print-notes">
+      Incluye 2 rondas de cambios. Vigencia de la cotización: 30 días.
+    </p>
+
+    <div class="notes">
+      <p class="notes-title">Ten en cuenta</p>
+      <ul id="result-notes"></ul>
+    </div>
+
+    <div class="result-actions">
+      <button class="ghost-btn" type="button" id="print-quote" aria-label="Descargar PDF">
+        Descargar PDF
+      </button>
+    </div>
+    </div>
+  </div>
+
+  <div id="result-error" class="result-error" hidden>
+    <strong>No se pudo calcular.</strong>
+    <p id="result-error-message"></p>
+  </div>
+</div>

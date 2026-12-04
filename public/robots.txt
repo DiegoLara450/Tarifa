@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /cuenta
+
+# TARIFA · calculadora de honorarios y perfil profesional

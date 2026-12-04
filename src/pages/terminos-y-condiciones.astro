@@ -1,0 +1,236 @@
+---
+import "../styles/global.css";
+
+const siteUrl = (import.meta.env.PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
+---
+
+<!doctype html>
+<html lang="es-MX">
+ <head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content="#f5f5f7"
+ />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: dark)"
+  content="#000000"
+ />
+ <meta name="color-scheme" content="light dark" />
+ <script is:inline>
+  (() => {
+  try {
+   const stored = localStorage.getItem("tarifa-theme");
+   const dark = stored
+   ? stored === "dark"
+   : window.matchMedia("(prefers-color-scheme: dark)").matches;
+   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch {
+   document.documentElement.dataset.theme = "light";
+  }
+  })();
+ </script>
+ <title>Términos y Condiciones · TARIFA</title>
+ <meta
+  name="description"
+  content="Términos y condiciones de uso de la calculadora de honorarios y suscripción de TARIFA."
+ />
+ <meta property="og:title" content="Términos y Condiciones · TARIFA" />
+ <meta
+  property="og:description"
+  content="Términos de uso de TARIFA, la calculadora de honorarios para diseño gráfico."
+ />
+ <meta property="og:type" content="website" />
+ <meta property="og:site_name" content="TARIFA" />
+ <meta property="og:locale" content="es_MX" />
+ <meta property="og:image" content={ogImage} />
+ <meta name="twitter:card" content="summary_large_image" />
+ <meta name="twitter:title" content="Términos y Condiciones · TARIFA" />
+ <meta name="twitter:description" content="Términos de uso de TARIFA." />
+ <meta name="twitter:image" content={ogImage} />
+ {siteUrl && <link rel="canonical" href={`${siteUrl}/terminos-y-condiciones`} />}
+ {siteUrl && <meta property="og:url" content={`${siteUrl}/terminos-y-condiciones`} />}
+ <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+ <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+ <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+ <link rel="manifest" href="/manifest.webmanifest" />
+ <meta name="application-name" content="TARIFA" />
+ </head>
+ <body>
+ <a class="skip-link" href="#main">Saltar al contenido</a>
+ <header class="site-header">
+  <div class="site-header-inner">
+  <a class="brand" href="/" aria-label="TARIFA, inicio">
+   <span class="brand-mark">
+   <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="15" fill="currentColor"></rect>
+    <path d="M17 19h30v8H37v20h-10V27H17z" fill="#fff"></path>
+   </svg>
+   <span>Tarifa</span>
+   </span>
+     </a>
+  <div class="header-actions">
+   <nav class="header-meta" aria-label="Contexto de la calculadora">
+   <span class="tag tag-accent">MXN · 2026</span>
+   </nav>
+   <a class="header-link" href="/">Calculadora</a>
+   <a class="header-link" href="/cuenta">Mi cuenta</a>
+   <button
+   class="theme-toggle"
+   id="theme-toggle"
+   type="button"
+   aria-label="Cambiar a modo oscuro"
+   aria-pressed="false"
+   title="Cambiar tema"
+   >
+   <svg
+    class="icon-moon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <path d="M20.2 14.5A8.4 8.4 0 0 1 9.5 3.8 8.7 8.7 0 1 0 20.2 14.5Z"></path>
+   </svg>
+   <svg
+    class="icon-sun"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <circle cx="12" cy="12" r="4.2"></circle>
+    <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+   </svg>
+   </button>
+  </div>
+  </div>
+ </header>
+
+ <main class="page legal-page" id="main">
+  <section class="legal-hero" aria-labelledby="terms-title">
+  <h1 id="terms-title">
+   Términos y
+   <span>condiciones</span>
+  </h1>
+  <p class="lead">
+   Reglas de uso de la calculadora de honorarios y la suscripción de
+   TARIFA. Última actualización: diciembre 2026.
+  </p>
+  </section>
+
+  <div class="legal-card">
+  <section>
+   <h2>1. Aceptación de los términos</h2>
+   <p>
+   Al usar TARIFA (la calculadora de honorarios en tarifa-tarifa.com)
+   aceptas estos Términos y Condiciones. Si no estás de acuerdo, no
+   uses el servicio.
+   </p>
+  </section>
+
+  <section>
+   <h2>2. Descripción del servicio</h2>
+   <p>
+   TARIFA es una calculadora de referencia para estudiantes y egresados
+   . Los precios generados son estimaciones,
+   no tarifas oficiales del ni comprobantes fiscales.
+   </p>
+  </section>
+
+  <section>
+   <h2>3. Suscripción y pago</h2>
+   <p>
+   La suscripción opcional a TARIFA cuesta $69 MXN por mes y se paga a
+   través de Mercado Pago. Al suscribirte, se elimina la propina del 2
+   % aplicada a las cotizaciones. El cargo es recurrente mensual.
+   Puedes cancelar en cualquier momento desde tu cuenta de Mercado
+   Pago. TARIFA no almacena datos de tarjetas de crédito.
+   </p>
+  </section>
+
+  <section>
+   <h2>4. Propina para TARIFA</h2>
+   <p>
+   Todas las cotizaciones incluyen una propina fija del 2 % para
+   mantener la web, salvo que tengas una suscripción activa. Este
+   porcentaje no es negociable desde la calculadora.
+   </p>
+  </section>
+
+  <section>
+   <h2>5. Datos personales y privacidad</h2>
+   <p>
+   La calculadora funciona sin registro y no envía tus datos a ningún
+   servidor. Las cotizaciones guardadas y los clientes frecuentes
+   quedan solo en tu navegador (localStorage). Si creas una cuenta en
+   /cuenta, tu perfil y CV se guardan en el backend de TARIFA bajo tu
+   consentimiento. Revisa nuestro <a href="/privacidad">Aviso de
+   privacidad</a>.
+   </p>
+  </section>
+
+  <section>
+   <h2>6. Limitación de responsabilidad</h2>
+   <p>
+   TARIFA no se hace responsable por decisiones de precio, pérdidas o
+   daños derivados del uso de las cotizaciones generadas. Tú eres el
+   único responsable de negociar y acordar los términos finales con tus
+   clientes.
+   </p>
+  </section>
+
+  <section>
+   <h2>7. Propiedad intelectual</h2>
+   <p>
+   Todo el contenido de TARIFA (texto, diseño, código, logotipo) es
+   propiedad de TARIFA y está protegido por derechos de autor.
+   No puedes reproducirlo sin autorización.
+   </p>
+  </section>
+
+  <section>
+   <h2>8. Modificaciones</h2>
+   <p>
+   Podemos actualizar estos términos en cualquier momento. Los cambios
+   se publicarán en esta página con la fecha de actualización.
+   Te recomendamos revisarla periódicamente.
+   </p>
+  </section>
+
+  <section>
+   <h2>9. Contacto</h2>
+   <p>
+   Para dudas sobre estos términos, la suscripción o el servicio,
+   escríbenos a través de los canales de contacto en la página de
+   inicio.
+   </p>
+  </section>
+  </div>
+
+  <div class="legal-footer-links">
+  <a href="/">Calculadora</a>
+  <a href="/cuenta">Mi cuenta</a>
+  <a href="/preguntas-frecuentes">Preguntas frecuentes</a>
+  <a href="/privacidad">Aviso de privacidad</a>
+  </div>
+
+  <footer class="site-footer">
+  <span>TARIFA</span>
+  <span>Términos y condiciones · GDL</span>
+  <a href="/">Calculadora</a>
+  <a href="/privacidad">Privacidad</a>
+  </footer>
+ </main>
+ </body>
+</html>

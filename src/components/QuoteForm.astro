@@ -1,0 +1,343 @@
+---
+const careers = [
+  ["diseno-grafico", "Diseño gráfico"],
+  ["arquitectura", "Arquitectura / interiorismo"],
+  ["fotografia", "Fotografía / video"],
+  ["programacion", "Programación / web"],
+  ["mercadotecnia", "Mercadotecnia / contenido"],
+  ["otra", "Otra carrera creativa"],
+];
+
+const projectsByCareer = {
+  "diseno-grafico": [
+    ["logotipo", "Logotipo"],
+    ["identidad", "Identidad de marca"],
+    ["social", "Social media"],
+    ["cartel", "Cartel"],
+    ["ilustracion", "Ilustración"],
+    ["editorial", "Editorial"],
+    ["packaging", "Packaging"],
+    ["ui", "UI / web"],
+    ["motion", "Motion"],
+    ["direccion", "Dirección de arte"],
+  ],
+  "arquitectura": [
+    ["plano-arquitectonico", "Plano arquitectónico"],
+    ["render-3d", "Render 3D"],
+    ["diseno-interiores", "Diseño de interiores"],
+    ["levantamiento", "Levantamiento / maqueta"],
+  ],
+  "fotografia": [
+    ["sesion-foto", "Sesión fotográfica"],
+    ["edicion-foto", "Edición / retoque"],
+    ["video-corto", "Video corto / reel"],
+    ["cobertura-evento", "Cobertura de evento"],
+  ],
+  "programacion": [
+    ["landing-page", "Landing page"],
+    ["sitio-web", "Sitio web"],
+    ["app-web", "App / sistema web"],
+    ["automatizacion", "Automatización / script"],
+  ],
+  "mercadotecnia": [
+    ["campana-contenido", "Campaña de contenido"],
+    ["copywriting-pro", "Copywriting / anuncios"],
+    ["estrategia-marca", "Estrategia de marca"],
+    ["gestion-redes", "Gestión de redes"],
+  ],
+  "otra": [
+    ["proyecto-general", "Proyecto general"],
+    ["consultoria", "Consultoría / asesoría"],
+    ["clase-taller", "Clase / taller"],
+  ],
+};
+
+const allProjects = Object.values(projectsByCareer).flat();
+
+const experiences = [
+  ["inicial", "Estudiante inicial"],
+  ["intermedio", "Estudiante avanzado"],
+  ["avanzado", "Recién egresado"],
+  ["egresado", "Con experiencia profesional"],
+];
+
+const complexities = [
+  ["sencilla", "Sencilla"],
+  ["media", "Media"],
+  ["alta", "Alta"],
+];
+
+const urgencies = [
+  ["normal", "Normal", "Entrega estándar (5-10 días hábiles aprox.)"],
+  ["prioridad", "Prioritaria", "Entrega rápida (2-4 días hábiles aprox.)"],
+  ["express", "Express", "Entrega urgente (24-48 h aprox.)"],
+];
+
+const extrasByCareer = {
+  "diseno-grafico": [
+    ["naming", "Naming / concepto", "+8 h"],
+    ["manual", "Manual de marca", "+12 h"],
+    ["mockups", "Mockups / presentación", "+4 h"],
+    ["copy", "Copywriting", "+6 h"],
+    ["animacion", "Animación", "+10 h"],
+    ["produccion", "Archivos para impresión", "+4 h"],
+  ],
+  "arquitectura": [
+    ["render-extra", "Render adicional", "+8 h"],
+    ["recorrido", "Recorrido / walkthrough", "+10 h"],
+    ["planos-ejecutivos", "Planos ejecutivos", "+12 h"],
+    ["presupuesto", "Estimación de materiales", "+6 h"],
+    ["maqueta-3d", "Maqueta / modelo 3D", "+8 h"],
+  ],
+  "fotografia": [
+    ["edicion-avanzada", "Retoque avanzado", "+6 h"],
+    ["colorizacion", "Corrección de color", "+4 h"],
+    ["entrega-urgente", "Entrega en 24 h", "+4 h"],
+    ["locacion-extra", "Locación extra", "+3 h"],
+    ["reels-extra", "Versiones para redes", "+4 h"],
+  ],
+  "programacion": [
+    ["seo", "SEO básico", "+6 h"],
+    ["analytics", "Analytics / métricas", "+4 h"],
+    ["cms", "Panel administrable (CMS)", "+12 h"],
+    ["mantenimiento", "Mantenimiento inicial", "+6 h"],
+    ["integracion-pago", "Integración de pago", "+8 h"],
+  ],
+  "mercadotecnia": [
+    ["calendario", "Calendario editorial", "+6 h"],
+    ["diseno-ads", "Piezas para anuncios", "+8 h"],
+    ["reporte", "Reporte de resultados", "+4 h"],
+    ["influencers", "Gestión con influencers", "+8 h"],
+    ["email-marketing", "Email marketing", "+6 h"],
+  ],
+  "otra": [
+    ["asesoria-extra", "Asesoría extra", "+4 h"],
+    ["presentacion", "Presentación / entregable", "+4 h"],
+    ["revisiones-extra", "Rondas adicionales de revisión", "+3 h"],
+    ["urgencia-entrega", "Entrega acelerada", "+6 h"],
+  ],
+};
+
+const rights = [
+  ["portafolio", "Portafolio y uso personal"],
+  ["local", "Uso comercial local"],
+  ["nacional", "Uso comercial nacional"],
+  ["cesion", "Cesión total de derechos"],
+];
+
+const clients = [
+  ["particular", "Particular"],
+  ["emprendimiento", "Emprendimiento local"],
+  ["ong", "ONG o proyecto cultural"],
+  ["empresa", "Empresa privada"],
+  ["gobierno", "Gobierno o institución"],
+];
+---
+
+<form id="quote-form" class="quote-form" novalidate>
+  <div class="field">
+    <label class="field-label" for="career">Carrera / área</label>
+    <select id="career" name="career">
+      {careers.map(([value, label]) => <option value={value}>{label}</option>)}
+    </select>
+    <p class="field-hint">Elige tu área para ver proyectos y estimaciones más adecuadas.</p>
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="projectType">Tipo de proyecto</label>
+    <select id="projectType" name="projectType">
+      {Object.entries(projectsByCareer).map(([career, projects]) => (
+        <optgroup label={careers.find(([v]) => v === career)?.[1] ?? career} data-career={career}>
+          {projects.map(([value, label]) => <option value={value}>{label}</option>)}
+        </optgroup>
+      ))}
+    </select>
+    <p class="field-hint">¿Qué vas a entregar? El cálculo parte de las horas típicas del proyecto.</p>
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="experience">Tu nivel</label>
+    <select id="experience" name="experience">
+      {experiences.map(([value, label]) => <option value={value}>{label}</option>)}
+    </select>
+    <p class="field-hint">Sé honesto: tu tarifa por hora crece con tu experiencia y portafolio.</p>
+  </div>
+
+  <fieldset class="field">
+    <legend class="field-label">Complejidad</legend>
+    <div class="choice-grid choice-grid--three">
+      {complexities.map(([value, label], index) => (
+        <label class="choice choice-compact">
+          <input type="radio" name="complexity" value={value} checked={index === 1} />
+          <span>{label}</span>
+        </label>
+      ))}
+    </div>
+  </fieldset>
+
+  <fieldset class="field">
+    <legend class="field-label">Urgencia</legend>
+    <div class="choice-grid choice-grid--urgency">
+      {urgencies.map(([value, label, hint], index) => (
+        <label class="choice choice-urgency">
+          <input type="radio" name="urgency" value={value} checked={index === 0} />
+          <span class="urgency-card">
+            <span class="urgency-top">
+              <strong class="urgency-name">{label}</strong>
+              <span class="urgency-badge" aria-hidden="true"></span>
+            </span>
+            <small class="urgency-time">{hint}</small>
+          </span>
+        </label>
+      ))}
+    </div>
+    <p class="field-hint">El tiempo es aproximado y puede variar según la complejidad y la respuesta del cliente.</p>
+  </fieldset>
+
+  <div class="field">
+    <label class="field-label" for="extraRounds">Rondas extra de cambios</label>
+    <select id="extraRounds" name="extraRounds">
+      <option value="0">0 extra · incluidas 2 rondas</option>
+      <option value="1">1 extra · +6%</option>
+      <option value="2">2 extra · +12%</option>
+      <option value="3">3 extra · +18%</option>
+      <option value="4">4 extra · +24%</option>
+    </select>
+    <p class="field-hint">Ya incluimos 2 rondas. Cada ronda adicional suma 6% al precio.</p>
+  </div>
+
+  <fieldset class="field">
+    <legend class="field-label">Extras</legend>
+    <div class="choice-grid" id="extras-grid">
+      {Object.entries(extrasByCareer).map(([career, items]) => (
+        <div class="extras-group" data-career={career} hidden={career !== "diseno-grafico"}>
+          {items.map(([value, label, hours]) => (
+            <label class="choice choice-compact">
+              <input type="checkbox" name="extras" value={value} disabled={career !== "diseno-grafico"} />
+              <span>{label} <small>{hours}</small></span>
+            </label>
+          ))}
+        </div>
+      ))}
+    </div>
+    <p class="field-hint">Los extras cambian según la carrera seleccionada.</p>
+  </fieldset>
+
+  <div class="field">
+    <label class="field-label" for="rights">Derechos de uso</label>
+    <select id="rights" name="rights">
+      {rights.map(([value, label], index) => (
+        <option value={value} selected={index === 1}>{label}</option>
+      ))}
+    </select>
+    <p class="field-hint">No es lo mismo un proyecto para tu portafolio que ceder todos los derechos.</p>
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="client">Tipo de cliente</label>
+    <select id="client" name="client">
+      {clients.map(([value, label], index) => (
+        <option value={value} selected={index === 1}>{label}</option>
+      ))}
+    </select>
+  </div>
+
+  <div class="field">
+    <label class="field-label" for="logo-file">
+      Tu logotipo <span class="field-optional">opcional</span>
+    </label>
+    <div class="logo-drop" id="logo-drop">
+      <input class="logo-input" id="logo-file" name="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" />
+      <label class="logo-trigger" id="logo-trigger" for="logo-file">
+        <span class="logo-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4"></path>
+            <path d="m7 9 5-5 5 5"></path>
+            <path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path>
+          </svg>
+        </span>
+        <span class="logo-copy">
+          <strong>Sube tu logotipo</strong>
+          <small>PNG, JPG, SVG o WEBP · máx. 2 MB</small>
+        </span>
+        <span class="logo-action">Elegir archivo</span>
+      </label>
+      <div class="logo-preview" id="logo-preview-wrap" hidden>
+        <img id="logo-preview" alt="Vista previa de tu logotipo" />
+        <span class="logo-copy">
+          <strong id="logo-file-name">logotipo.png</strong>
+          <small>Se imprimirá en tu PDF</small>
+        </span>
+        <button class="logo-remove" id="logo-remove" type="button">Quitar</button>
+      </div>
+    </div>
+    <p class="field-hint">Si lo subes, aparecerá en la cotización que imprimas o guardes en PDF.</p>
+    <p class="logo-error" id="logo-error" role="alert" hidden></p>
+  </div>
+
+  <div class="field field-toggle">
+    <label class="toggle" for="invoice">
+      <input type="checkbox" id="invoice" name="invoice" value="si" />
+      <span>Necesito factura (sumar 16% de IVA)</span>
+    </label>
+  </div>
+
+  <div class="form-footer">
+    <button class="submit" type="submit">Calcular mi tarifa</button>
+    <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+    <p class="form-note">
+      Al pulsar el botón guardamos una muestra anónima del brief —sin cuenta,
+      nombre ni IP— para entender qué servicios se cotizan más. Los recálculos
+      automáticos no se guardan. <a href="/privacidad">Ver privacidad</a>.
+    </p>
+  </div>
+</form>
+
+<script>
+  const career = document.querySelector<HTMLSelectElement>("#career");
+  const project = document.querySelector<HTMLSelectElement>("#projectType");
+
+  function syncProjects() {
+    if (!career || !project) return;
+    const selectedCareer = career.value;
+    let firstVisible: HTMLOptionElement | null = null;
+
+    for (const group of project.querySelectorAll<HTMLOptGroupElement>("optgroup[data-career]")) {
+      const visible = group.dataset.career === selectedCareer;
+      group.hidden = !visible;
+      group.disabled = !visible;
+      for (const option of group.querySelectorAll<HTMLOptionElement>("option")) {
+        option.hidden = !visible;
+        option.disabled = !visible;
+        if (visible && !firstVisible) firstVisible = option;
+      }
+    }
+
+    const current = project.selectedOptions[0];
+    if ((!current || current.disabled || current.hidden) && firstVisible) {
+      project.value = firstVisible.value;
+    }
+  }
+
+  function syncExtras() {
+    if (!career) return;
+    const selectedCareer = career.value;
+    for (const group of document.querySelectorAll<HTMLElement>(".extras-group[data-career]")) {
+      const visible = group.dataset.career === selectedCareer;
+      group.hidden = !visible;
+      for (const input of group.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')) {
+        input.disabled = !visible;
+        if (!visible) input.checked = false;
+      }
+    }
+  }
+
+  career?.addEventListener("change", () => {
+    syncProjects();
+    syncExtras();
+    project?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  syncProjects();
+  syncExtras();
+</script>

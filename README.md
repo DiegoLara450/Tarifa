@@ -1,43 +1,206 @@
-# Astro Starter Kit: Minimal
+# TARIFA
 
-```sh
-npm create astro@latest -- --template minimal
-```
+Calculadora de honorarios para estudiantes y egresados de Diseño Gráfico del
+ (Guadalajara). El frontend está hecho con Astro y el backend con Django.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Responde ocho preguntas —tipo de proyecto, nivel, complejidad, urgencia, rondas
+extra, extras, derechos de uso y tipo de cliente— y obtén tres opciones de precio
+(baja, recomendada y alta), el anticipo sugerido y el desglose completo. Puedes
+alternar entre pesos y dólares, subir tu logotipo para que aparezca en el PDF y
+cambiar entre modo claro y oscuro. La cotización impresa sale limpia, sin
+referencias a la herramienta: lista para entregar a tu cliente.
 
-## 🚀 Project Structure
+También puedes crear una cuenta, guardar tu perfil y tu CV, y generar búsquedas
+de empleo comparadas con tu experiencia en LinkedIn, Indeed, OCC y
+Computrabajo. El análisis puede usar IA (opcional) o un motor local por reglas.
 
-Inside of your Astro project, you'll see the following folders and files:
+La app recoge dos tipos de datos con reglas distintas: cotizaciones anónimas
+(sin cuenta, nombre ni IP) para entender el mercado, y un conjunto de
+investigación totalmente opcional con perfiles y CV para mejorar modelos. Ningún
+dato de perfil o CV entra a investigación sin consentimiento explícito.
+
+## Estructura
 
 ```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+dinero/
+├── src/           # Frontend Astro
+│  ├── components/      # Formulario y panel de resultado
+│  ├── lib/quote.ts     # Tipos, fetch y formato de moneda
+│  ├── lib/account.ts    # Sesión, perfil, CV y recomendaciones
+│  ├── pages/index.astro   # Calculadora
+│  ├── pages/cuenta.astro  # Cuenta, CV y oportunidades
+│  ├── pages/privacidad.astro # Aviso de privacidad
+│  └── styles/global.css
+├── public/          # favicons, manifest, og.png y robots.txt
+├── backend/         # API Django
+│  ├── tarifa/        # settings, urls, wsgi
+│  ├── quotes/        # precios, analítica anónima y tests
+│  ├── accounts/       # auth, perfil, CV, consentimiento y empleos
+│  │  └── management/commands/export_research_dataset.py
+│  └── requirements.txt
+├── netlify.toml
+└── render.yaml
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Desarrollo local
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+### Backend (Django)
 
-Any static assets, like images, can be placed in the `public/` directory.
+```sh
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver 8000
+```
 
-## 🧞 Commands
+La API queda en `http://localhost:8000`:
 
-All commands are run from the root of the project, from a terminal:
+- `GET /api/health`
+- `POST /api/quote`
+- `GET /api/auth/session`
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/logout`
+- `GET/PUT/PATCH /api/profile`
+- `POST/DELETE /api/profile/cv`
+- `GET /api/jobs/recommendations`
+- `GET /api/insights/overview` (solo con `INSIGHTS_TOKEN`)
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
+La cuenta usa un token Bearer que el frontend guarda en `localStorage`. El CV se
+guarda en `backend/media/` y su texto se extrae para el análisis; acepta PDF, DOC,
+DOCX y TXT de hasta 5 MB. En Render el disco local puede ser efímero: el archivo
+puede perderse al reiniciar, pero el texto extraído y el perfil quedan en la base
+de datos. Para producción real conviene usar almacenamiento de objetos (S3/R2).
 
-## 👀 Want to learn more?
+La página `/cuenta` calcula un checklist de perfil completo en el navegador
+(nombre y titular, bio, habilidades, herramientas, portafolio, puestos y CV) para
+indicar el siguiente paso antes de generar recomendaciones. El aviso de
+privacidad está en `/privacidad`.
 
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+### Análisis de oportunidades con IA (opcional)
+
+Sin configuración, la app funciona con un motor local por reglas: genera puestos,
+palabras clave y enlaces de búsqueda a partir de tu perfil. Para usar un modelo,
+define en el backend:
+
+```sh
+JOBS_AI_API_KEY=tu-llave
+JOBS_AI_MODEL=gpt-4o-mini
+# JOBS_AI_BASE_URL=https://api.openai.com/v1
+```
+
+El modelo solo propone puestos, palabras clave y consejos; los enlaces a portales
+se construyen en el servidor para no inventar vacantes ni URLs.
+
+## Datos, privacidad e investigación
+
+### Cotizaciones anónimas
+
+El cálculo de `POST /api/quote` es stateless: no lee ni escribe en la base para
+responder. Solo si el frontend envía `record: true` —lo hace únicamente el botón
+«Calcular mi tarifa», no los recálculos automáticos— se guarda una fila en
+`QuoteEvent` con el brief, horas y precios. Esa fila no tiene usuario, correo, IP
+ni texto libre. Se deduplican envíos idénticos dentro de 10 minutos.
+
+```sh
+# Apagar la analítica sin tocar el cálculo:
+QUOTE_ANALYTICS_ENABLED=false
+```
+
+El panel interno agrega servicios más cotizados, extras, clientes, urgencia,
+rangos de precio y tendencia mensual:
+
+```sh
+curl -H "Authorization: Bearer $INSIGHTS_TOKEN" \
+ "https://tu-servicio.onrender.com/api/insights/overview?days=90"
+```
+
+### Consentimiento para investigación y entrenamiento
+
+En `Mi cuenta → Costos y colaboración` cada persona puede:
+
+- capturar sus costos fijos mensuales sin compartirlos;
+- autorizar que esos costos entren a promedios anónimos;
+- aceptar o retirar el uso de su perfil y texto de CV para investigación y
+ mejora de modelos. Está desactivado por defecto.
+
+El consentimiento se guarda con fecha y versión (`RESEARCH_CONSENT_VERSION`).
+Retirarlo excluye el perfil de nuevas exportaciones; los conjuntos ya generados
+no se pueden revertir. Los reportes ocultan promedios y etiquetas cuando hay
+menos de tres respuestas para evitar identificar a una persona.
+
+Para generar un dataset de investigación:
+
+```sh
+cd backend
+python manage.py export_research_dataset --output research_dataset.jsonl
+# Incluir texto de CV redactado (solo perfiles con consentimiento):
+python manage.py export_research_dataset --include-cv
+```
+
+El comando excluye a quien no dio consentimiento, elimina nombres, correos,
+teléfonos y URLs, y omite costos que no se marcaron como compartidos. La
+redacción automática no sustituye una revisión humana: revisa el archivo antes de
+usarlo. El proyecto no entrena modelos automáticamente; la persona responsable
+decide si exporta el dataset y con qué proveedor lo usa.
+
+### Frontend (Astro)
+
+En otra terminal, desde la raíz:
+
+```sh
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Abre `http://localhost:4321`. Si el backend corre en otro puerto u host, cambia
+`PUBLIC_API_URL` en `.env`.
+
+## Despliegue
+
+### Backend en Render
+
+1. Sube el proyecto a GitHub.
+2. En Render elige **New → Blueprint** y selecciona el repositorio. El archivo
+  `render.yaml` de la raíz crea el servicio con `rootDir: backend`.
+3. Cuando Render te pida `CORS_ALLOWED_ORIGINS`, escribe la URL de Netlify
+  (por ejemplo `https://tarifa-tarifa.netlify.app`). La regex de `*.netlify.app`
+  ya está configurada para previews.
+4. Define `INSIGHTS_TOKEN` con un secreto largo. Sin él, el panel interno
+  responde 503. Opcionalmente ajusta `QUOTE_ANALYTICS_ENABLED` y
+  `RESEARCH_CONSENT_VERSION`.
+5. Copia la URL del servicio (`https://algo.onrender.com`).
+
+El plan gratuito de Render duerme tras un rato sin tráfico: la primera petición
+puede tardar en despertar.
+
+### Frontend en Netlify
+
+1. **Add new site → Import an existing project** y elige el repositorio.
+2. Netlify lee `netlify.toml` (build `npm run build`, publish `dist`).
+3. En **Site configuration → Environment variables** agrega:
+  `PUBLIC_API_URL=https://tu-servicio.onrender.com` y
+  `PUBLIC_SITE_URL=https://tu-sitio.netlify.app`.
+4. Deploy. Si cambias la URL del backend o del frontend, vuelve a desplegar.
+
+## Precios
+
+Las tarifas están en MXN y son una referencia para Guadalajara, 2026. No son una
+tarifa oficial del . Para ajustar el modelo edita
+`backend/quotes/pricing.py`: ahí viven las horas por proyecto, las tarifas por
+nivel y los factores de complejidad, urgencia, derechos y cliente.
+
+## Tests
+
+```sh
+cd backend
+python manage.py test
+```
+
+La suite cubre precios, cotización anónima, registro/login, perfil, costos,
+consentimiento y su retiro, carga y borrado de CV, exportación de investigación
+con redacción de datos, panel interno protegido y recomendaciones con y sin
+sesión.

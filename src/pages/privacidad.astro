@@ -1,0 +1,359 @@
+---
+import "../styles/global.css";
+
+const siteUrl = (import.meta.env.PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
+---
+
+<!doctype html>
+<html lang="es-MX">
+ <head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content="#f5f5f7"
+ />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: dark)"
+  content="#000000"
+ />
+ <meta name="color-scheme" content="light dark" />
+ <script is:inline>
+  (() => {
+  try {
+   const stored = localStorage.getItem("tarifa-theme");
+   const dark = stored
+   ? stored === "dark"
+   : window.matchMedia("(prefers-color-scheme: dark)").matches;
+   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch {
+   document.documentElement.dataset.theme = "light";
+  }
+  })();
+ </script>
+ <title>Aviso de privacidad · TARIFA</title>
+ <meta
+  name="description"
+  content="Qué datos guarda TARIFA, cuáles puedes compartir para investigación, dónde vive tu CV y cómo controlar tu información."
+ />
+ <meta property="og:title" content="Aviso de privacidad · TARIFA" />
+ <meta
+  property="og:description"
+  content="Transparencia sobre tu perfil, tu CV, las cotizaciones anónimas y el consentimiento de investigación en TARIFA."
+ />
+ <meta property="og:type" content="website" />
+ <meta property="og:site_name" content="TARIFA" />
+ <meta property="og:locale" content="es_MX" />
+ <meta property="og:image" content={ogImage} />
+ <meta name="twitter:card" content="summary_large_image" />
+ <meta name="twitter:title" content="Aviso de privacidad · TARIFA" />
+ <meta
+  name="twitter:description"
+  content="Qué datos guarda TARIFA y cómo puedes controlarlos."
+ />
+ <meta name="twitter:image" content={ogImage} />
+ <meta name="twitter:image:alt" content="Aviso de privacidad de TARIFA." />
+ {siteUrl && <link rel="canonical" href={`${siteUrl}/privacidad`} />}
+ {siteUrl && <meta property="og:url" content={`${siteUrl}/privacidad`} />}
+ <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+ <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+ <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+ <link rel="manifest" href="/manifest.webmanifest" />
+ <meta name="application-name" content="TARIFA" />
+ </head>
+ <body>
+ <a class="skip-link" href="#main">Saltar al contenido</a>
+ <header class="site-header">
+  <div class="site-header-inner">
+  <a class="brand" href="/" aria-label="TARIFA, inicio">
+   <span class="brand-mark">
+   <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="15" fill="currentColor"></rect>
+    <path d="M17 19h30v8H37v20h-10V27H17z" fill="#fff"></path>
+   </svg>
+   <span>Tarifa</span>
+   </span>
+     </a>
+  <div class="header-actions">
+   <a class="header-link" href="/">Calculadora</a>
+   <button
+   class="theme-toggle"
+   id="theme-toggle"
+   type="button"
+   aria-label="Cambiar a modo oscuro"
+   aria-pressed="false"
+   title="Cambiar tema"
+   >
+   <svg
+    class="icon-moon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <path d="M20.2 14.5A8.4 8.4 0 0 1 9.5 3.8 8.7 8.7 0 1 0 20.2 14.5Z"></path>
+   </svg>
+   <svg
+    class="icon-sun"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <circle cx="12" cy="12" r="4.2"></circle>
+    <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+   </svg>
+   </button>
+  </div>
+  </div>
+ </header>
+
+ <main class="page legal-page" id="main">
+  <section class="hero legal-hero" aria-labelledby="privacy-title">
+  <p class="eyebrow">Transparencia</p>
+  <h1 id="privacy-title">Aviso de privacidad</h1>
+  <p class="lead">
+   Qué datos guarda TARIFA, cuáles puedes compartir para investigación,
+   dónde vive tu CV y cómo puedes controlar tu información.
+  </p>
+  <p class="legal-updated">Última actualización: diciembre de 2026</p>
+  </section>
+
+  <article class="legal-card">
+  <section aria-labelledby="data-title">
+   <h2 id="data-title">Qué datos guardamos</h2>
+   <ul>
+   <li>
+    <strong>Cuenta:</strong> nombre, correo y contraseña protegida con
+    hash.
+   </li>
+   <li>
+    <strong>Perfil:</strong> titular, ciudad, biografía, habilidades,
+    herramientas, enlaces, experiencia y preferencias de búsqueda.
+   </li>
+   <li>
+    <strong>CV:</strong> el archivo que subes y el texto extraído para
+    compararlo con tu perfil.
+   </li>
+   <li>
+    <strong>Costos fijos:</strong> si decides capturarlos, software,
+    equipo, internet, espacio de trabajo y otros gastos mensuales.
+   </li>
+   <li>
+    <strong>Sesión:</strong> un token en el almacenamiento local de tu
+    navegador para mantenerte dentro de tu cuenta.
+   </li>
+   <li>
+    <strong>Cotizaciones anónimas:</strong> las respuestas del brief,
+    las horas estimadas y los precios calculados. No incluyen tu
+    cuenta, nombre, correo, IP ni texto libre.
+   </li>
+   </ul>
+   <p>
+   La calculadora funciona sin cuenta. Solo guardamos una cotización
+   anónima cuando pulsas «Calcular mi tarifa»: los recálculos
+   automáticos no se registran.
+   </p>
+  </section>
+
+  <section aria-labelledby="use-title">
+   <h2 id="use-title">Para qué los usamos</h2>
+   <ul>
+   <li>Guardar tu perfil y tu CV para que no los escribas cada vez.</li>
+   <li>
+    Generar búsquedas de empleo, palabras clave y enlaces a portales
+    relacionados con tu experiencia.
+   </li>
+   <li>
+    Mostrarte áreas de mejora y consejos para preparar tus
+    aplicaciones.
+   </li>
+   <li>
+    Entender, de forma agregada, qué servicios se cotizan más, qué
+    extras se piden y en qué rangos de precio se mueve la comunidad.
+   </li>
+   <li>
+    Investigar y mejorar los modelos de recomendación, únicamente con
+    el consentimiento opcional descrito más abajo.
+   </li>
+   </ul>
+   <p>
+   No usamos tus datos para vender publicidad ni para tomar decisiones
+   automáticas que te afecten.
+   </p>
+  </section>
+
+  <section aria-labelledby="research-title">
+   <h2 id="research-title">Investigación y entrenamiento de IA</h2>
+   <p>
+   Participar es opcional y está desactivado por defecto. Si lo activas
+   en Mi cuenta, autorizas que tu perfil y el texto de tu CV se usen de
+   forma anonimizada para investigación, estadísticas y para mejorar o
+   entrenar modelos de recomendación de TARIFA.
+   </p>
+   <ul>
+   <li>
+    Antes de exportar un conjunto de investigación se eliminan
+    nombres, correos, teléfonos, URLs y otros identificadores
+    directos. Aun así, revisamos el resultado antes de usarlo.
+   </li>
+   <li>
+    El texto del CV solo se incluye si diste este consentimiento
+    explícito y la persona responsable decide incluirlo en el
+    conjunto de investigación.
+   </li>
+   <li>
+    Puedes retirar el permiso en cualquier momento desde Mi cuenta.
+    Al hacerlo, tu perfil deja de incluirse en nuevas exportaciones.
+   </li>
+   <li>
+    Los promedios, reportes o conjuntos ya generados antes de retirar
+    el permiso no siempre pueden revertirse, porque son agregados o
+    copias anonimizadas. Sí dejamos de usar tu perfil para nuevas
+    exportaciones.
+   </li>
+   </ul>
+   <div class="legal-callout">
+   <p>
+    <strong>Costos fijos:</strong> puedes guardarlos sin compartirlos.
+    Solo entran a los promedios si marcas «Compartir mis costos» y,
+    además, el panel interno oculta los promedios cuando hay menos de
+    tres respuestas.
+   </p>
+   </div>
+  </section>
+
+  <section aria-labelledby="storage-title">
+   <h2 id="storage-title">Dónde vive tu información</h2>
+   <p>
+   El perfil, los costos y el CV se guardan en el servidor del backend
+   de TARIFA mientras mantengas tu cuenta o hasta que solicites su
+   eliminación. Las cotizaciones anónimas viven en una tabla separada,
+   sin relación con tu cuenta, y se conservan para analizar tendencias.
+   El token de sesión se guarda únicamente en tu navegador. Si borras
+   los datos del sitio, tendrás que iniciar sesión otra vez.
+   </p>
+   <div class="legal-callout">
+   <p>
+    <strong>Importante:</strong> en el plan gratuito de Render el disco
+    es efímero. El archivo del CV puede perderse cuando el servicio se
+    reinicia, aunque el texto extraído y tu perfil permanecen en la
+    base de datos. Conserva siempre una copia de tu CV.
+   </p>
+   </div>
+  </section>
+
+  <section aria-labelledby="share-title">
+   <h2 id="share-title">Con quién se comparte</h2>
+   <ul>
+   <li>
+    <strong>Portales de empleo:</strong> cuando abres un enlace a
+    LinkedIn, Indeed, OCC o Computrabajo, sales de TARIFA y aplican
+    sus propias políticas.
+   </li>
+   <li>
+    <strong>Proveedor de IA opcional:</strong> si la instancia tiene
+    configurada una llave de IA, el perfil y el texto del CV pueden
+    enviarse a ese proveedor para generar recomendaciones. Sin llave,
+    el análisis se hace localmente en el servidor. Revisa las
+    políticas del proveedor configurado.
+   </li>
+   <li>
+    <strong>Conjuntos de investigación:</strong> solo se generan con
+    perfiles que dieron su consentimiento y se usan para análisis o
+    mejora de modelos. No se publican filas individuales ni se venden
+    a terceros.
+   </li>
+   <li>
+    <strong>No vendemos ni rentamos</strong> tu información a
+    terceros.
+   </li>
+   </ul>
+  </section>
+
+  <section aria-labelledby="control-title">
+   <h2 id="control-title">Cómo controlar tus datos</h2>
+   <ul>
+   <li>Puedes editar tu perfil en cualquier momento desde Mi cuenta.</li>
+   <li>
+    Puedes activar o retirar el consentimiento de investigación y el
+    uso anónimo de costos, y guardar el cambio.
+   </li>
+   <li>Puedes reemplazar o eliminar tu CV con un clic.</li>
+   <li>Puedes cerrar sesión para invalidar el token activo.</li>
+   <li>
+    Para eliminar tu cuenta y los datos asociados, contacta a la
+    persona responsable de la instancia de TARIFA que estás usando.
+   </li>
+   </ul>
+  </section>
+
+  <section aria-labelledby="limits-title">
+   <h2 id="limits-title">Alcance del proyecto</h2>
+   <p>
+   TARIFA es un proyecto independiente para la comunidad de Diseño
+   Gráfico del . No es un sitio oficial de la universidad ni una
+   bolsa de trabajo. Los precios son orientativos y las vacantes se
+   abren en portales externos: verifica siempre la oferta antes de
+   aplicar.
+   </p>
+  </section>
+
+  <nav class="legal-footer-links" aria-label="Enlaces relacionados">
+   <a href="/">Volver a la calculadora</a>
+   <a href="/cuenta">Ir a mi cuenta</a>
+  </nav>
+  </article>
+
+  <footer class="site-footer">
+  <span>TARIFA</span>
+  <span>Hecho para la comunidad creativa · GDL</span>
+  <a href="/cuenta">Mi cuenta</a>
+  <a href="/">Calculadora</a>
+  </footer>
+ </main>
+
+ <script>
+  const header = document.querySelector<HTMLElement>(".site-header");
+  if (header) {
+  const syncHeader = () =>
+   header.classList.toggle("is-scrolled", window.scrollY > 8);
+  syncHeader();
+  window.addEventListener("scroll", syncHeader, { passive: true });
+  }
+
+  const themeToggle = document.querySelector<HTMLButtonElement>("#theme-toggle");
+  if (themeToggle) {
+  const root = document.documentElement;
+  const sync = () => {
+   const dark = root.dataset.theme === "dark";
+   themeToggle.setAttribute("aria-pressed", String(dark));
+   themeToggle.setAttribute(
+   "aria-label",
+   dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+   );
+  };
+  sync();
+  themeToggle.addEventListener("click", () => {
+   const dark = root.dataset.theme === "dark";
+   root.dataset.theme = dark ? "light" : "dark";
+   try {
+   localStorage.setItem("tarifa-theme", dark ? "light" : "dark");
+   } catch {
+   // Sin almacenamiento.
+   }
+   sync();
+  });
+  }
+ </script>
+ </body>
+</html>

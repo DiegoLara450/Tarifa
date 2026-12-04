@@ -1,0 +1,1696 @@
+---
+import "../styles/global.css";
+
+const siteUrl = (import.meta.env.PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
+---
+
+<!doctype html>
+<html lang="es-MX">
+ <head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content="#f5f5f7"
+ />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: dark)"
+  content="#000000"
+ />
+ <meta name="color-scheme" content="light dark" />
+ <script is:inline>
+  (() => {
+  try {
+   const stored = localStorage.getItem("tarifa-theme");
+   const dark = stored
+   ? stored === "dark"
+   : window.matchMedia("(prefers-color-scheme: dark)").matches;
+   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch {
+   document.documentElement.dataset.theme = "light";
+  }
+  })();
+ </script>
+ <title>Mi cuenta · Perfil y oportunidades | TARIFA</title>
+ <meta
+  name="description"
+  content="Crea tu perfil de diseñador, guarda tu CV y recibe búsquedas de empleo comparadas con tu experiencia."
+ />
+ <meta name="robots" content="noindex, nofollow" />
+ <meta property="og:title" content="Mi cuenta · TARIFA" />
+ <meta
+  property="og:description"
+  content="Guarda tu perfil y tu CV, y compara tu experiencia con búsquedas reales en LinkedIn, Indeed, OCC y Computrabajo."
+ />
+ <meta property="og:type" content="website" />
+ <meta property="og:site_name" content="TARIFA" />
+ <meta property="og:locale" content="es_MX" />
+ <meta property="og:image" content={ogImage} />
+ <meta name="twitter:card" content="summary_large_image" />
+ <meta name="twitter:title" content="Mi cuenta · TARIFA" />
+ <meta name="twitter:description" content="Perfil, CV y oportunidades para diseñadores gráficos." />
+ <meta name="twitter:image" content={ogImage} />
+ <meta name="twitter:image:alt" content="TARIFA: perfil, CV y oportunidades para diseñadores." />
+ {siteUrl && <link rel="canonical" href={`${siteUrl}/cuenta`} />}
+ {siteUrl && <meta property="og:url" content={`${siteUrl}/cuenta`} />}
+ <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+ <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+ <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+ <link rel="manifest" href="/manifest.webmanifest" />
+ <meta name="application-name" content="TARIFA" />
+ </head>
+ <body>
+ <a class="skip-link" href="#main">Saltar al contenido</a>
+ <header class="site-header">
+  <div class="site-header-inner">
+  <a class="brand" href="/" aria-label="TARIFA, inicio">
+   <span class="brand-mark">
+   <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="15" fill="currentColor"></rect>
+    <path d="M17 19h30v8H37v20h-10V27H17z" fill="#fff"></path>
+   </svg>
+   <span>Tarifa</span>
+   </span>
+     </a>
+  <div class="header-actions">
+   <a class="header-link" href="/">Calculadora</a>
+   <button
+   class="theme-toggle"
+   id="theme-toggle"
+   type="button"
+   aria-label="Cambiar a modo oscuro"
+   aria-pressed="false"
+   title="Cambiar tema"
+   >
+   <svg
+    class="icon-moon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <path d="M20.2 14.5A8.4 8.4 0 0 1 9.5 3.8 8.7 8.7 0 1 0 20.2 14.5Z"></path>
+   </svg>
+   <svg
+    class="icon-sun"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <circle cx="12" cy="12" r="4.2"></circle>
+    <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+   </svg>
+   </button>
+  </div>
+  </div>
+ </header>
+
+ <main class="page account-page" id="main">
+  <section class="hero account-hero" aria-labelledby="account-title">
+  <p class="eyebrow"><span class="dot"></span> Tu perfil profesional, con datos</p>
+  <h1 id="account-title">
+   Tu perfil profesional,
+   <span>listo para aplicar</span>
+  </h1>
+  <p class="lead">
+   Guarda tu CV, define qué buscas y compara tu perfil con búsquedas
+   reales en LinkedIn, Indeed, OCC y Computrabajo. Sin inventar vacantes.
+  </p>
+  </section>
+
+  <section id="auth-view" class="account-auth" hidden>
+  <div class="account-panel account-auth-panel">
+   <div class="account-tabs" role="tablist" aria-label="Entrar o crear cuenta">
+   <button
+    class="account-tab is-active"
+    id="tab-login"
+    type="button"
+    role="tab"
+    aria-selected="true"
+    aria-controls="login-form"
+    tabindex="0"
+    data-auth-tab="login"
+   >
+    Entrar
+   </button>
+   <button
+    class="account-tab"
+    id="tab-register"
+    type="button"
+    role="tab"
+    aria-selected="false"
+    aria-controls="register-form"
+    tabindex="-1"
+    data-auth-tab="register"
+   >
+    Crear cuenta
+   </button>
+   </div>
+
+   <form
+    id="login-form"
+    class="account-form account-form--single"
+    role="tabpanel"
+    aria-labelledby="tab-login"
+    novalidate
+   >
+    <div class="account-field">
+    <label for="login-email">Correo</label>
+    <input
+     id="login-email"
+     name="email"
+     type="email"
+     autocomplete="email"
+     placeholder="tu@correo.com"
+     required
+    />
+    </div>
+    <div class="account-field">
+    <label for="login-password">Contraseña</label>
+    <input
+     id="login-password"
+     name="password"
+     type="password"
+     autocomplete="current-password"
+     placeholder="Tu contraseña"
+     required
+    />
+    </div>
+    <p class="account-field" style="text-align: right; margin: 0;">
+    <a href="#/reset" id="forgot-password-link" style="font-size: 0.875rem;">¿Olvidaste tu contraseña?</a>
+    </p>
+    <p class="account-error" id="login-error" role="alert" hidden></p>
+    <button class="submit" type="submit">Entrar a mi cuenta</button>
+    <p class="account-note">
+    Tus datos se guardan en el backend de TARIFA. El uso para
+    investigación es opcional y puedes retirarlo.
+    <a href="/privacidad">Aviso de privacidad</a>.
+    </p>
+   </form>
+
+   <form
+    id="reset-request-form"
+    class="account-form account-form--single"
+    role="tabpanel"
+    aria-labelledby="tab-reset-request"
+    novalidate
+    hidden
+   >
+    <div class="account-field">
+    <label for="reset-email">Correo</label>
+    <input
+     id="reset-email"
+     name="email"
+     type="email"
+     autocomplete="email"
+     placeholder="tu@correo.com"
+     required
+    />
+    </div>
+    <p class="account-error" id="reset-request-error" role="alert" hidden></p>
+    <button class="submit" type="submit">Enviar enlace de restablecimiento</button>
+    <p class="account-note">
+    Si el correo existe en nuestro sistema, recibirás un enlace para restablecer tu contraseña.
+    <a href="/privacidad">Aviso de privacidad</a>.
+    </p>
+    <p class="account-field" style="text-align: center; margin-top: 1rem;">
+    <a href="#/login" id="back-to-login-link" style="font-size: 0.875rem;">← Volver a entrar</a>
+    </p>
+   </form>
+
+   <form
+    id="reset-confirm-form"
+    class="account-form account-form--single"
+    role="tabpanel"
+    aria-labelledby="tab-reset-confirm"
+    novalidate
+    hidden
+   >
+    <input type="hidden" id="reset-uid" name="uid" />
+    <input type="hidden" id="reset-token" name="token" />
+    <div class="account-field">
+    <label for="reset-new-password">Nueva contraseña</label>
+    <input
+     id="reset-new-password"
+     name="password"
+     type="password"
+     autocomplete="new-password"
+     placeholder="Mínimo 8 caracteres"
+     minlength="8"
+     required
+    />
+    </div>
+    <div class="account-field">
+    <label for="reset-confirm-password">Confirmar contraseña</label>
+    <input
+     id="reset-confirm-password"
+     name="confirmPassword"
+     type="password"
+     autocomplete="new-password"
+     placeholder="Repite la contraseña"
+     minlength="8"
+     required
+    />
+    </div>
+    <p class="account-error" id="reset-confirm-error" role="alert" hidden></p>
+    <button class="submit" type="submit">Restablecer contraseña</button>
+    <p class="account-note">
+    Tu contraseña debe tener al menos 8 caracteres.
+    <a href="/privacidad">Aviso de privacidad</a>.
+    </p>
+   </form>
+
+   <form
+    id="register-form"
+    class="account-form account-form--single"
+    role="tabpanel"
+    aria-labelledby="tab-register"
+    novalidate
+    hidden
+   >
+   <div class="account-field">
+    <label for="register-name">Nombre</label>
+    <input
+    id="register-name"
+    name="name"
+    type="text"
+    autocomplete="name"
+    placeholder="Cómo quieres aparecer"
+    required
+    />
+   </div>
+   <div class="account-field">
+    <label for="register-email">Correo</label>
+    <input
+    id="register-email"
+    name="email"
+    type="email"
+    autocomplete="email"
+    placeholder="tu@correo.com"
+    required
+    />
+   </div>
+   <div class="account-field">
+    <label for="register-password">Contraseña</label>
+    <input
+    id="register-password"
+    name="password"
+    type="password"
+    autocomplete="new-password"
+    placeholder="Mínimo 8 caracteres"
+    minlength="8"
+    required
+    />
+   </div>
+   <p class="account-error" id="register-error" role="alert" hidden></p>
+   <button class="submit" type="submit">Crear mi cuenta</button>
+   <p class="account-note">
+    Puedes borrar tu CV y cerrar sesión cuando quieras. Esta versión
+    no envía correos de recuperación.
+    <a href="/privacidad">Aviso de privacidad</a>.
+   </p>
+   </form>
+  </div>
+  </section>
+
+  <section id="app-view" class="account-layout" hidden>
+  <aside class="account-panel account-side">
+   <div class="account-avatar" id="account-avatar" aria-hidden="true">AD</div>
+   <h2 class="account-name" id="account-name">Tu perfil</h2>
+   <p class="account-email" id="account-email"></p>
+
+   <div class="account-score">
+   <div class="account-score-head">
+    <span>Perfil completo</span>
+    <strong id="score-value">—</strong>
+   </div>
+   <div
+    class="account-score-bar"
+    role="progressbar"
+    aria-label="Perfil completo"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+   >
+    <span id="score-bar"></span>
+   </div>
+   <p class="account-score-note" id="score-note">
+    Completa tu perfil para afinar las recomendaciones.
+   </p>
+   </div>
+
+   <nav class="account-nav" aria-label="Secciones de mi cuenta">
+   <a href="#perfil">Perfil profesional</a>
+   <a href="#datos">Costos y datos</a>
+   <a href="#cv">Currículum</a>
+   <a href="#empleos">Oportunidades</a>
+   </nav>
+
+   <button class="ghost-btn account-logout" id="logout" type="button">
+   Cerrar sesión
+   </button>
+  </aside>
+
+  <div class="account-main">
+   <section class="account-panel" id="perfil" aria-labelledby="profile-title">
+   <div class="account-panel-head">
+    <div>
+    <p class="account-kicker">01 · Perfil</p>
+    <h2 id="profile-title">Lo que quieres que vean</h2>
+    <p>
+     Mientras más concreto sea tu perfil, mejores serán las
+     palabras clave y las búsquedas que te sugerimos.
+    </p>
+    </div>
+   </div>
+
+   <form id="profile-form" class="account-form account-form--grouped" novalidate>
+    <section class="account-group" aria-labelledby="group-identity">
+    <div class="account-group-head">
+     <h3 id="group-identity">Identidad</h3>
+     <p>Nombre, enfoque y dónde puede verte un reclutador.</p>
+    </div>
+    <div class="account-group-grid">
+     <div class="account-field">
+     <label for="profile-name">Nombre</label>
+     <input id="profile-name" name="displayName" type="text" autocomplete="name" />
+     </div>
+     <div class="account-field">
+     <label for="profile-career">Carrera / área</label>
+     <select id="profile-career" name="career">
+      <option value="">Selecciona tu área</option>
+      <option value="diseno-grafico">Diseño gráfico</option>
+      <option value="arquitectura">Arquitectura / interiorismo</option>
+      <option value="fotografia">Fotografía / video</option>
+      <option value="programacion">Programación / web</option>
+      <option value="mercadotecnia">Mercadotecnia / contenido</option>
+      <option value="otra">Otra carrera creativa</option>
+     </select>
+     <small>Esto personaliza las sugerencias y ejemplos de tu perfil.</small>
+     </div>
+     <div class="account-field">
+     <label for="profile-headline">Titular profesional</label>
+     <input
+      id="profile-headline"
+      name="headline"
+      type="text"
+      placeholder="Ej. Arquitecta junior · renders y planos"
+     />
+     <small id="headline-hint">Describe tu enfoque en una línea clara.</small>
+     </div>
+     <div class="account-field">
+     <label for="profile-location">Ciudad</label>
+     <input
+      id="profile-location"
+      name="location"
+      type="text"
+      placeholder="Guadalajara, Jalisco"
+     />
+     </div>
+     <div class="account-field">
+     <label for="profile-years">Años de experiencia</label>
+     <input
+      id="profile-years"
+      name="yearsExperience"
+      type="number"
+      min="0"
+      max="60"
+      step="1"
+      inputmode="numeric"
+     />
+     </div>
+     <div class="account-field account-field--wide">
+     <label for="profile-bio">Sobre ti</label>
+     <textarea
+      id="profile-bio"
+      name="bio"
+      rows="3"
+      placeholder="Qué haces, con quién trabajas y qué tipo de proyectos disfrutas."
+     ></textarea>
+     </div>
+     <div class="account-field">
+     <label for="profile-portfolio">Portafolio</label>
+     <input
+      id="profile-portfolio"
+      name="portfolioUrl"
+      type="url"
+      placeholder="https://tuportafolio.com"
+     />
+     </div>
+     <div class="account-field">
+     <label for="profile-linkedin">LinkedIn</label>
+     <input
+      id="profile-linkedin"
+      name="linkedinUrl"
+      type="url"
+      placeholder="https://linkedin.com/in/tu-perfil"
+     />
+     </div>
+    </div>
+    </section>
+
+    <section class="account-group" aria-labelledby="group-skills">
+    <div class="account-group-head">
+     <h3 id="group-skills">Habilidades</h3>
+     <p>Lo que sabes hacer y las herramientas con las que lo haces.</p>
+    </div>
+    <div class="account-group-grid">
+     <div class="account-field">
+     <label for="profile-skills">Habilidades</label>
+     <input
+      id="profile-skills"
+      name="skills"
+      type="text"
+      placeholder="branding, edición, modelado 3D, SEO"
+     />
+     <small id="skills-hint">Sepáralas con comas.</small>
+     </div>
+     <div class="account-field">
+     <label for="profile-tools">Herramientas</label>
+     <input
+      id="profile-tools"
+      name="tools"
+      type="text"
+      placeholder="Illustrator, AutoCAD, Lightroom, VS Code"
+     />
+     <small id="tools-hint">Sepáralas con comas.</small>
+     </div>
+    </div>
+    </section>
+
+    <section class="account-group" aria-labelledby="group-payout">
+    <div class="account-group-head">
+     <h3 id="group-payout">Cobros y pagos</h3>
+     <p>Guarda tu CLABE para que aparezca en tus cotizaciones y puedas recibir pagos. El PDF incluye un QR/link de pago.</p>
+    </div>
+    <div class="account-group-grid">
+     <div class="account-field account-field--wide">
+     <label for="payout-holder">Titular de la cuenta</label>
+     <input id="payout-holder" name="payoutHolderName" type="text" placeholder="Nombre del titular" />
+     </div>
+     <div class="account-field">
+     <label for="payout-bank">Banco (opcional)</label>
+     <input id="payout-bank" name="payoutBankName" type="text" placeholder="Ej. BBVA, Banorte" />
+     </div>
+     <div class="account-field">
+     <label for="payout-clabe">CLABE interbancaria</label>
+     <input id="payout-clabe" name="payoutClabe" type="text" inputmode="numeric" maxlength="18" placeholder="18 dígitos" />
+     <small>TARIFA cobra una comisión del 2% por pago procesado. Con Premium ($69 MXN/mes) la comisión de TARIFA es 0%.</small>
+     </div>
+    </div>
+    <div class="premium-box">
+     <div>
+      <strong>Premium · $69 MXN/mes</strong>
+      <p id="premium-hint">Activa Premium para quitar la comisión del 2% de TARIFA en tus cobros.</p>
+     </div>
+     <div class="premium-actions">
+      <span class="status-pill" id="premium-status">Sin premium</span>
+      <button class="ghost-btn" type="button" id="premium-btn">Activar Premium</button>
+     </div>
+    </div>
+    <p class="account-note">Los pagos se procesan con Mercado Pago. La dispersión automática a tu CLABE depende de configuración Mercado Pago Connect en producción.</p>
+    </section>
+
+    <section class="account-group" aria-labelledby="group-search">
+    <div class="account-group-head">
+     <h3 id="group-search">Búsqueda</h3>
+     <p>Qué puestos quieres, dónde y bajo qué condiciones.</p>
+    </div>
+    <div class="account-group-grid">
+     <div class="account-field">
+     <label for="profile-roles">Puestos que buscas</label>
+     <input
+      id="profile-roles"
+      name="desiredRoles"
+      type="text"
+      placeholder="Diseñador de marca, fotógrafo social, desarrollador web"
+     />
+     <small id="roles-hint">Sepáralos con comas.</small>
+     </div>
+     <div class="account-field">
+     <label for="profile-modality">Modalidad</label>
+     <select id="profile-modality" name="desiredModality">
+      <option value="presencial">Presencial</option>
+      <option value="hibrido" selected>Híbrido</option>
+      <option value="remoto">Remoto</option>
+      <option value="cualquiera">Cualquiera</option>
+     </select>
+     </div>
+     <div class="account-field">
+     <label for="profile-desired-location">Dónde buscar</label>
+     <input
+      id="profile-desired-location"
+      name="desiredLocation"
+      type="text"
+      placeholder="Guadalajara, Jalisco"
+     />
+     </div>
+     <div class="account-field">
+     <label for="profile-salary">Sueldo mínimo mensual (MXN)</label>
+     <input
+      id="profile-salary"
+      name="salaryMin"
+      type="number"
+      min="0"
+      step="500"
+      inputmode="numeric"
+      placeholder="Ej. 15000"
+     />
+     </div>
+     <div class="account-field">
+     <label for="profile-availability">Disponibilidad</label>
+     <select id="profile-availability" name="availability">
+      <option value="inmediata">Inmediata</option>
+      <option value="1_mes">En un mes</option>
+      <option value="3_meses">En tres meses</option>
+      <option value="explorando">Solo explorando</option>
+     </select>
+     </div>
+    </div>
+    </section>
+
+    <section
+    class="account-group"
+    id="datos"
+    aria-labelledby="group-data"
+    >
+    <div class="account-group-head">
+     <h3 id="group-data">Costos y colaboración</h3>
+     <p>
+     Captura montos mensuales en MXN. Entender tus gastos fijos
+     ayuda a calcular tarifas más realistas; compartirlos es
+     opcional y siempre anónimo.
+     </p>
+    </div>
+    <div class="account-group-grid">
+     <div class="account-field">
+     <label for="cost-software">Software y suscripciones</label>
+     <input
+      id="cost-software"
+      name="costSoftware"
+      type="number"
+      min="0"
+      max="1000000"
+      step="50"
+      inputmode="numeric"
+      placeholder="0"
+     />
+     </div>
+     <div class="account-field">
+     <label for="cost-equipment">Equipo y depreciación</label>
+     <input
+      id="cost-equipment"
+      name="costEquipment"
+      type="number"
+      min="0"
+      max="1000000"
+      step="50"
+      inputmode="numeric"
+      placeholder="0"
+     />
+     </div>
+     <div class="account-field">
+     <label for="cost-internet">Internet y telefonía</label>
+     <input
+      id="cost-internet"
+      name="costInternet"
+      type="number"
+      min="0"
+      max="1000000"
+      step="50"
+      inputmode="numeric"
+      placeholder="0"
+     />
+     </div>
+     <div class="account-field">
+     <label for="cost-workspace">Espacio de trabajo</label>
+     <input
+      id="cost-workspace"
+      name="costWorkspace"
+      type="number"
+      min="0"
+      max="1000000"
+      step="50"
+      inputmode="numeric"
+      placeholder="0"
+     />
+     </div>
+     <div class="account-field">
+     <label for="cost-other">Otros gastos fijos</label>
+     <input
+      id="cost-other"
+      name="costOther"
+      type="number"
+      min="0"
+      max="1000000"
+      step="50"
+      inputmode="numeric"
+      placeholder="0"
+     />
+     </div>
+     <div class="account-field">
+     <span class="account-field-label">Total mensual</span>
+     <p class="cost-total" id="cost-total">$0 MXN</p>
+     <small>Es una referencia, no se publica.</small>
+     </div>
+
+     <label
+     class="consent-toggle account-field--wide"
+     for="cost-share"
+     >
+     <input
+      id="cost-share"
+      name="costShare"
+      type="checkbox"
+     />
+     <span>
+      <strong>Compartir mis costos en promedios anónimos</strong>
+      <small>
+      Solo se suman al promedio de la comunidad. Nunca se
+      muestra tu fila, tu nombre ni tu correo.
+      </small>
+     </span>
+     </label>
+
+     <label
+     class="consent-toggle consent-toggle--research account-field--wide"
+     for="research-consent"
+     >
+     <input
+      id="research-consent"
+      name="researchConsent"
+      type="checkbox"
+     />
+     <span>
+      <strong>
+      Participar en investigación y entrenamiento de IA
+      </strong>
+      <small>
+      Permito que mi perfil y el texto de mi CV se usen de
+      forma anonimizada para investigación y para mejorar los
+      modelos de recomendación de TARIFA. Puedo retirar el
+      permiso cuando quiera; los conjuntos ya exportados no se
+      pueden recuperar.
+      </small>
+     </span>
+     </label>
+
+    </div>
+    <p
+     class="account-note consent-status"
+     id="consent-status"
+     role="status"
+     aria-live="polite"
+    >
+     Puedes guardar tu perfil sin participar en la investigación.
+    </p>
+    </section>
+   </form>
+
+   <div class="account-actions">
+    <button class="submit" type="submit" form="profile-form">
+    Guardar perfil
+    </button>
+    <p class="account-status" id="profile-status" role="status"></p>
+   </div>
+   </section>
+
+   <section class="account-panel" id="cv" aria-labelledby="cv-title">
+   <div class="account-panel-head">
+    <div>
+    <p class="account-kicker">02 · Currículum</p>
+    <h2 id="cv-title">Tu CV, listo para la IA</h2>
+    <p>
+     Súbelo en PDF, DOC, DOCX o TXT. Extraemos el texto para
+     comparar tus habilidades con lo que piden las vacantes.
+    </p>
+    </div>
+   </div>
+
+   <div
+    class="cv-drop"
+    id="cv-drop"
+    role="button"
+    tabindex="0"
+    aria-label="Subir currículum"
+   >
+    <input
+    id="cv-file"
+    type="file"
+    accept=".pdf,.doc,.docx,.txt,.rtf,.md"
+    hidden
+    />
+    <div class="cv-drop-icon" aria-hidden="true">CV</div>
+    <div>
+    <strong id="cv-name">Arrastra tu CV o elige un archivo</strong>
+    <p id="cv-meta">PDF, DOC, DOCX o TXT · máximo 5 MB</p>
+    </div>
+    <button class="ghost-btn" id="cv-pick" type="button">Elegir archivo</button>
+   </div>
+   <p class="cv-privacy">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3 5 6v5c0 4.4 3 8.4 7 9.5 4-1.1 7-5.1 7-9.5V6l-7-3Z" />
+    <path d="m9 12 2 2 4-4" />
+    </svg>
+    <span>
+    Tu CV se usa para analizar tu perfil. Solo entra a investigación
+    si activas ese consentimiento en «Costos y colaboración».
+    Conserva una copia: en el hosting gratuito el archivo puede
+    borrarse si el servicio se reinicia.
+    <a href="/privacidad">Cómo cuidamos tus datos</a>.
+    </span>
+   </p>
+   <div class="account-actions">
+    <button class="ghost-btn" id="cv-delete" type="button" hidden>
+    Quitar CV
+    </button>
+    <p class="account-status" id="cv-status" role="status"></p>
+   </div>
+   </section>
+
+   <section class="account-panel" id="empleos" aria-labelledby="jobs-title">
+   <div class="account-panel-head account-panel-head--row">
+    <div>
+    <p class="account-kicker">03 · Oportunidades</p>
+    <h2 id="jobs-title">Dónde buscar según tu perfil</h2>
+    <p>
+     Generamos búsquedas comparables en varios portales y una
+     lectura de tus fortalezas y huecos. No inventamos vacantes.
+    </p>
+    </div>
+    <button class="submit" id="jobs-run" type="button">
+    Analizar mi perfil
+    </button>
+   </div>
+   <p class="account-status" id="jobs-status" role="status"></p>
+   <div class="jobs-empty-state" id="jobs-empty">
+    <div class="jobs-empty-head">
+    <div class="jobs-empty-icon" aria-hidden="true">↗</div>
+    <div>
+     <strong id="jobs-empty-title">Prepara tu perfil</strong>
+     <p id="jobs-empty-copy">
+     Estos pasos hacen que el análisis sea más útil. Puedes
+     completarlos en cualquier orden.
+     </p>
+    </div>
+    </div>
+    <ul class="jobs-checklist" id="jobs-checklist"></ul>
+   </div>
+   <div class="jobs-loading" id="jobs-loading" hidden aria-hidden="true">
+    <div class="jobs-skeleton jobs-skeleton--wide"></div>
+    <div class="jobs-skeleton-row">
+    <div class="jobs-skeleton"></div>
+    <div class="jobs-skeleton"></div>
+    </div>
+    <div class="jobs-skeleton jobs-skeleton--wide"></div>
+   </div>
+   <div id="jobs-result" class="jobs-result" hidden></div>
+   </section>
+  </div>
+  </section>
+
+  <footer class="site-footer">
+  <span>TARIFA</span>
+  <span>Perfil y oportunidades · GDL</span>
+  <a href="/">Calculadora</a>
+  <a href="/preguntas-frecuentes">Preguntas frecuentes</a>
+  <a href="/terminos-y-condiciones">Términos y condiciones</a>
+  <a href="/privacidad">Privacidad</a>
+  </footer>
+ </main>
+
+ <script>
+  import {
+  ApiError,
+  clearToken,
+  confirmPasswordReset,
+  deleteCv,
+  getRecommendations,
+  getSession,
+  getToken,
+  login,
+  logout,
+  register,
+  requestPasswordReset,
+  saveProfile,
+  setToken,
+  uploadCv,
+  type AccountUser,
+  type Profile,
+  type Recommendations,
+  } from "../lib/account";
+
+  const authView = document.querySelector<HTMLElement>("#auth-view")!;
+  const appView = document.querySelector<HTMLElement>("#app-view")!;
+  const loginForm = document.querySelector<HTMLFormElement>("#login-form")!;
+  const registerForm =
+  document.querySelector<HTMLFormElement>("#register-form")!;
+  const profileForm =
+  document.querySelector<HTMLFormElement>("#profile-form")!;
+  const costTotal = document.querySelector<HTMLElement>("#cost-total")!;
+  const costShare =
+  document.querySelector<HTMLInputElement>("#cost-share")!;
+  const researchConsent =
+  document.querySelector<HTMLInputElement>("#research-consent")!;
+  const consentStatus =
+  document.querySelector<HTMLElement>("#consent-status")!;
+
+  const careerSelect = document.querySelector<HTMLSelectElement>("#profile-career");
+  const headlineInput = document.querySelector<HTMLInputElement>("#profile-headline");
+  const skillsInput = document.querySelector<HTMLInputElement>("#profile-skills");
+  const toolsInput = document.querySelector<HTMLInputElement>("#profile-tools");
+  const rolesInput = document.querySelector<HTMLInputElement>("#profile-roles");
+  const headlineHint = document.querySelector<HTMLElement>("#headline-hint");
+  const skillsHint = document.querySelector<HTMLElement>("#skills-hint");
+  const toolsHint = document.querySelector<HTMLElement>("#tools-hint");
+  const rolesHint = document.querySelector<HTMLElement>("#roles-hint");
+
+  const CAREER_PRESETS: Record<string, {headline: string; skills: string; tools: string; roles: string; skillsHint: string; toolsHint: string; rolesHint: string}> = {
+   "diseno-grafico": {headline:"Ej. Diseñador gráfico · branding y redes sociales", skills:"branding, editorial, social media, identidad visual", tools:"Illustrator, Photoshop, Figma, InDesign", roles:"Diseñador gráfico, diseñador de marca, diseñador editorial", skillsHint:"Ejemplos: branding, ilustración, editorial, UI.", toolsHint:"Ejemplos: Illustrator, Photoshop, Figma.", rolesHint:"Ejemplos: diseñador gráfico, community designer."},
+   "arquitectura": {headline:"Ej. Arquitecto junior · renders y planos ejecutivos", skills:"modelado 3D, dibujo arquitectónico, interiorismo, renders", tools:"AutoCAD, SketchUp, Revit, Lumion", roles:"Arquitecto junior, dibujante arquitectónico, diseñador de interiores", skillsHint:"Ejemplos: modelado, planos, renderizado, interiorismo.", toolsHint:"Ejemplos: AutoCAD, Revit, SketchUp, Rhino.", rolesHint:"Ejemplos: arquitecto junior, renderista."},
+   "fotografia": {headline:"Ej. Fotógrafo · producto y eventos sociales", skills:"fotografía de producto, edición, iluminación, video", tools:"Lightroom, Photoshop, Premiere, Capture One", roles:"Fotógrafo, editor de video, creador de contenido", skillsHint:"Ejemplos: retoque, iluminación, video, color.", toolsHint:"Ejemplos: Lightroom, Photoshop, Premiere.", rolesHint:"Ejemplos: fotógrafo de producto, editor de video."},
+   "programacion": {headline:"Ej. Desarrollador web · front-end y landing pages", skills:"HTML, CSS, JavaScript, React, APIs", tools:"VS Code, GitHub, Figma, Node.js", roles:"Desarrollador web, front-end junior, programador freelance", skillsHint:"Ejemplos: JavaScript, APIs, bases de datos, UI.", toolsHint:"Ejemplos: VS Code, Git, React, Node.js.", rolesHint:"Ejemplos: desarrollador front-end, web developer."},
+   "mercadotecnia": {headline:"Ej. Marketer digital · contenido y campañas", skills:"copywriting, estrategia de contenido, pauta digital, analítica", tools:"Meta Ads, Google Analytics, Canva, Excel", roles:"Community manager, analista de marketing, creador de contenido", skillsHint:"Ejemplos: SEO, copy, pauta, estrategia.", toolsHint:"Ejemplos: Meta Ads, Analytics, Canva.", rolesHint:"Ejemplos: community manager, marketer digital."},
+   "otra": {headline:"Ej. Profesional creativo · proyectos freelance", skills:"comunicación, gestión de proyectos, creatividad", tools:"Notion, Google Workspace, Canva", roles:"Asistente creativo, freelancer, consultor", skillsHint:"Escribe tus habilidades principales separadas por comas.", toolsHint:"Escribe las herramientas que usas separadas por comas.", rolesHint:"Escribe los roles que te interesan separados por comas."}
+  };
+
+  function applyCareerPreset(force = false) {
+   const key = careerSelect?.value || "";
+   const preset = CAREER_PRESETS[key];
+   if (!preset) return;
+   if (headlineInput && (force || !headlineInput.value.trim())) headlineInput.placeholder = preset.headline;
+   if (skillsInput && (force || !skillsInput.value.trim())) skillsInput.placeholder = preset.skills;
+   if (toolsInput && (force || !toolsInput.value.trim())) toolsInput.placeholder = preset.tools;
+   if (rolesInput && (force || !rolesInput.value.trim())) rolesInput.placeholder = preset.roles;
+   if (headlineHint) headlineHint.textContent = "Describe tu enfoque en una línea clara.";
+   if (skillsHint) skillsHint.textContent = preset.skillsHint;
+   if (toolsHint) toolsHint.textContent = preset.toolsHint;
+   if (rolesHint) rolesHint.textContent = preset.rolesHint;
+  }
+  careerSelect?.addEventListener("change", () => applyCareerPreset(true));
+  const costFields = [
+  ...profileForm.querySelectorAll<HTMLInputElement>(
+   'input[name^="cost"]:not([type="checkbox"])',
+  ),
+  ];
+  const loginError = document.querySelector<HTMLElement>("#login-error")!;
+  const registerError =
+  document.querySelector<HTMLElement>("#register-error")!;
+  const profileStatus =
+  document.querySelector<HTMLElement>("#profile-status")!;
+  const jobsStatus = document.querySelector<HTMLElement>("#jobs-status")!;
+  const jobsResult = document.querySelector<HTMLElement>("#jobs-result")!;
+  const jobsEmpty = document.querySelector<HTMLElement>("#jobs-empty")!;
+  const jobsEmptyTitle = document.querySelector<HTMLElement>("#jobs-empty-title")!;
+  const jobsEmptyCopy = document.querySelector<HTMLElement>("#jobs-empty-copy")!;
+  const jobsChecklist = document.querySelector<HTMLElement>("#jobs-checklist")!;
+  const jobsLoading = document.querySelector<HTMLElement>("#jobs-loading")!;
+  const jobsRun = document.querySelector<HTMLButtonElement>("#jobs-run")!;
+  const cvFile = document.querySelector<HTMLInputElement>("#cv-file")!;
+  const cvPick = document.querySelector<HTMLButtonElement>("#cv-pick")!;
+  const cvDelete = document.querySelector<HTMLButtonElement>("#cv-delete")!;
+  const cvDrop = document.querySelector<HTMLElement>("#cv-drop")!;
+  const cvName = document.querySelector<HTMLElement>("#cv-name")!;
+  const cvMeta = document.querySelector<HTMLElement>("#cv-meta")!;
+  const cvStatus = document.querySelector<HTMLElement>("#cv-status")!;
+
+  let currentUser: AccountUser | null = null;
+
+  function initials(name: string): string {
+  return (
+   name
+   .split(/\s+/)
+   .filter(Boolean)
+   .slice(0, 2)
+   .map((part) => part[0]?.toUpperCase() || "")
+   .join("") || "D"
+  );
+  }
+
+  function setError(element: HTMLElement, message: string | null): void {
+  if (!message) {
+   element.hidden = true;
+   element.textContent = "";
+   return;
+  }
+  element.hidden = false;
+  element.textContent = message;
+  }
+
+  function setStatus(element: HTMLElement, message: string, error = false): void {
+  element.textContent = message;
+  element.classList.toggle("is-error", error);
+  }
+
+  function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function timeLabel(): string {
+  return new Intl.DateTimeFormat("es-MX", {
+   hour: "2-digit",
+   minute: "2-digit",
+  }).format(new Date());
+  }
+
+  type ChecklistItem = {
+  label: string;
+  hint: string;
+  href: string;
+  done: boolean;
+  };
+
+  function apiErrorText(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError)) return fallback;
+  const field = Object.values(error.fields)[0];
+  return field || error.message;
+  }
+
+  function profileChecklist(profile: Profile): ChecklistItem[] {
+  return [
+   {
+   label: "Nombre y titular",
+   hint: "Que se entienda a qué te dedicas.",
+   href: "#profile-headline",
+   done: Boolean(profile.displayName.trim() && profile.headline.trim()),
+   },
+   {
+   label: "Sobre ti",
+   hint: "Describe tu enfoque en una o dos frases.",
+   href: "#profile-bio",
+   done: profile.bio.trim().length >= 40,
+   },
+   {
+   label: "Tres habilidades",
+   hint: "Agrega al menos tres habilidades clave de tu área.",
+   href: "#profile-skills",
+   done: profile.skills.length >= 3,
+   },
+   {
+   label: "Herramientas",
+   hint: "Al menos dos que uses de verdad.",
+   href: "#profile-tools",
+   done: profile.tools.length >= 2,
+   },
+   {
+   label: "Portafolio o LinkedIn",
+   hint: "Un enlace donde puedan ver tu trabajo.",
+   href: "#profile-portfolio",
+   done: Boolean(profile.portfolioUrl || profile.linkedinUrl),
+   },
+   {
+   label: "Puestos que buscas",
+   hint: "Ayuda a orientar las búsquedas.",
+   href: "#profile-roles",
+   done: profile.desiredRoles.length > 0,
+   },
+   {
+   label: "CV cargado",
+   hint: "Nos permite comparar tu experiencia.",
+   href: "#cv",
+   done: Boolean(profile.cv),
+   },
+  ];
+  }
+
+  const costMoney = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+  maximumFractionDigits: 0,
+  });
+
+  function costValue(name: string): number {
+  const field = profileForm.elements.namedItem(name) as
+   | HTMLInputElement
+   | null;
+  const value = Number(field?.value || 0);
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
+  }
+
+  function updateCostTotal(): void {
+  const total = [
+   "costSoftware",
+   "costEquipment",
+   "costInternet",
+   "costWorkspace",
+   "costOther",
+  ].reduce((sum, name) => sum + costValue(name), 0);
+  costTotal.textContent = `${costMoney.format(total)} MXN`;
+  }
+
+  function syncConsentStatus(): void {
+  if (researchConsent.checked) {
+   consentStatus.textContent =
+   "Consentimiento activo. Puedes desactivarlo y guardar el perfil para retirarlo.";
+   return;
+  }
+  consentStatus.textContent =
+   "Puedes guardar tu perfil sin participar en la investigación.";
+  }
+
+  function updateSubscriptionStatus(isSubscriber: boolean, preapprovalId: string): void {
+  const stateEl = document.querySelector<HTMLElement>("#subscription-state");
+  const hintEl = document.querySelector<HTMLElement>("#subscription-hint");
+  const linkEl = document.querySelector<HTMLAnchorElement>("#subscribe-link");
+  if (!stateEl || !hintEl) return;
+  if (isSubscriber) {
+   stateEl.textContent = "✅ Suscripción activa";
+   stateEl.style.color = "var(--success)";
+   hintEl.textContent = `Preapproval ID: ${preapprovalId || "—"}`;
+   if (linkEl) linkEl.style.display = "none";
+  } else {
+   stateEl.textContent = "Sin suscripción activa";
+   stateEl.style.color = "var(--muted-foreground)";
+   hintEl.textContent = "Suscríbete para eliminar la propina del 2% en tus cotizaciones.";
+   if (linkEl) linkEl.style.display = "inline-flex";
+  }
+  }
+
+  function fillProfile(user: AccountUser): void {
+  const profile = user.profile;
+  const set = (name: string, value: string) => {
+   const field = profileForm.elements.namedItem(name) as
+   | HTMLInputElement
+   | HTMLSelectElement
+   | HTMLTextAreaElement
+   | null;
+   if (field) field.value = value;
+  };
+  set("displayName", profile.displayName || user.name || "");
+  set("headline", profile.headline || "");
+  set("location", profile.location || "");
+  set("yearsExperience", String(profile.yearsExperience ?? 0));
+  set("bio", profile.bio || "");
+  set("skills", (profile.skills || []).join(", "));
+  set("tools", (profile.tools || []).join(", "));
+  set("portfolioUrl", profile.portfolioUrl || "");
+  set("linkedinUrl", profile.linkedinUrl || "");
+  set("desiredRoles", (profile.desiredRoles || []).join(", "));
+  set("desiredModality", profile.desiredModality || "hibrido");
+  set("desiredLocation", profile.desiredLocation || "");
+  set("salaryMin", profile.salaryMin ? String(profile.salaryMin) : "");
+  set("availability", profile.availability || "inmediata");
+  set("payoutHolderName", profile.payoutHolderName || "");
+  set("payoutBankName", profile.payoutBankName || "");
+  set("payoutClabe", profile.payoutClabe || "");
+  const cost = profile.operatingCost;
+  set("costSoftware", cost.software ? String(cost.software) : "");
+  set("costEquipment", cost.equipment ? String(cost.equipment) : "");
+  set("costInternet", cost.internet ? String(cost.internet) : "");
+  set("costWorkspace", cost.workspace ? String(cost.workspace) : "");
+  set("costOther", cost.other ? String(cost.other) : "");
+  costShare.checked = Boolean(cost.shareAnonymously);
+  researchConsent.checked = Boolean(profile.researchConsent);
+  updateCostTotal();
+  syncConsentStatus();
+  // Update subscription status
+  updateSubscriptionStatus(profile.mpSubscriber, profile.mpPreapprovalId);
+  document.querySelector("#account-name")!.textContent =
+   profile.displayName || user.name;
+  document.querySelector("#account-email")!.textContent = user.email;
+  document.querySelector("#account-avatar")!.textContent = initials(
+   profile.displayName || user.name,
+  );
+  renderCv(profile.cv);
+  refreshProfileState();
+  }
+
+  function renderCv(cv: AccountUser["profile"]["cv"]): void {
+  if (cv) {
+   const uploaded = cv.uploadedAt
+   ? new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "short",
+    }).format(new Date(cv.uploadedAt))
+   : "";
+   cvName.textContent = cv.name;
+   cvMeta.textContent = [
+   formatBytes(cv.size),
+   uploaded,
+   cv.hasText
+    ? "texto listo para analizar"
+    : "sin texto legible; usaremos tu perfil",
+   ]
+   .filter(Boolean)
+   .join(" · ");
+   cvDelete.hidden = false;
+   cvDrop.classList.add("has-file");
+   cvDrop.classList.toggle("is-warning", !cv.hasText);
+  } else {
+   cvName.textContent = "Arrastra tu CV o elige un archivo";
+   cvMeta.textContent = "PDF, DOC, DOCX o TXT · máximo 5 MB";
+   cvDelete.hidden = true;
+   cvDrop.classList.remove("has-file", "is-warning");
+  }
+  }
+
+  function refreshProfileState(): void {
+  if (!currentUser) return;
+  const items = profileChecklist(currentUser.profile);
+  const done = items.filter((item) => item.done).length;
+  const score = Math.round((done / items.length) * 100);
+  const remaining = items.length - done;
+  const scoreValue = document.querySelector<HTMLElement>("#score-value")!;
+  const scoreBar = document.querySelector<HTMLElement>("#score-bar")!;
+  const scoreNote = document.querySelector<HTMLElement>("#score-note")!;
+  const scoreTrack = document.querySelector<HTMLElement>(".account-score-bar");
+
+  scoreValue.textContent = `${score}%`;
+  scoreBar.style.width = `${score}%`;
+  scoreNote.textContent =
+   score === 100
+   ? "Perfil listo para buscar."
+   : `${remaining} ${remaining === 1 ? "paso" : "pasos"} por completar.`;
+  scoreTrack?.setAttribute("aria-valuenow", String(score));
+
+  jobsEmptyTitle.textContent =
+   score === 100 ? "Todo listo para analizar" : "Prepara tu perfil";
+  jobsEmptyCopy.textContent =
+   score === 100
+   ? "Tu perfil está completo. Pulsa “Analizar mi perfil” para generar las búsquedas y los enlaces."
+   : "Estos pasos hacen que el análisis sea más útil. Puedes completarlos en cualquier orden.";
+
+  jobsChecklist.innerHTML = items
+   .map(
+   (item) => `
+   <li class="jobs-check ${item.done ? "is-done" : ""}">
+    <span class="jobs-check-icon" aria-hidden="true">${item.done ? "✓" : "→"}</span>
+    <span class="jobs-check-copy">
+    <a href="${item.href}">${escapeHtml(item.label)}</a>
+    <small>${escapeHtml(item.hint)}</small>
+    </span>
+   </li>`,
+   )
+   .join("");
+  }
+
+  function setJobsState(state: "empty" | "loading" | "result" | "hidden"): void {
+  jobsEmpty.hidden = state !== "empty";
+  jobsLoading.hidden = state !== "loading";
+  jobsResult.hidden = state !== "result";
+  }
+
+  function showAuth(): void {
+  authView.hidden = false;
+  appView.hidden = true;
+  activateAuthTab(authTabs[0]);
+  setError(loginError, null);
+  setError(registerError, null);
+  }
+
+  function showApp(user: AccountUser): void {
+  currentUser = user;
+  authView.hidden = true;
+  appView.hidden = false;
+  fillProfile(user);
+  setJobsState("empty");
+  }
+
+  function renderJobs(data: Recommendations): void {
+  const strengths = data.strengths.length
+   ? `<ul>${data.strengths.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+   : "";
+  const gaps = data.gaps.length
+   ? `<ul>${data.gaps.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+   : "";
+  const tips = data.tips.length
+   ? `<ul>${data.tips.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+   : "";
+  const queries = data.queries
+   .map(
+   (query) => `
+   <article class="job-query">
+    <div class="job-query-head">
+    <h3>${escapeHtml(query.title)}</h3>
+    <span class="job-tag">${escapeHtml(query.modality)}</span>
+    </div>
+    <p class="job-keywords">${escapeHtml(query.keywords)}</p>
+    <p class="job-location">${escapeHtml(query.location)}</p>
+    <div class="job-links">
+    ${query.links
+     .map(
+     (link) =>
+      `<a href="${escapeAttr(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.portal)} ↗</a>`,
+     )
+     .join("")}
+    </div>
+   </article>`,
+   )
+   .join("");
+
+  jobsResult.innerHTML = `
+   <div class="jobs-summary">
+   <div class="jobs-summary-head">
+    <span class="job-source">${data.source === "ai" ? "Análisis con IA" : "Análisis local"}</span>
+    <span class="job-score">${data.profileScore}% de coincidencia con tu perfil</span>
+   </div>
+   <p>${escapeHtml(data.summary)}</p>
+   </div>
+   <div class="jobs-grid">
+   <div class="jobs-block">
+    <h3>Fortalezas</h3>
+    ${strengths || "<p class='job-empty'>Aún no hay suficientes datos.</p>"}
+   </div>
+   <div class="jobs-block">
+    <h3>Para mejorar</h3>
+    ${gaps || "<p class='job-empty'>Buen perfil: sigue sumando proyectos.</p>"}
+   </div>
+   </div>
+   <div class="jobs-block">
+   <h3>Búsquedas sugeridas</h3>
+   <div class="job-queries">${queries}</div>
+   </div>
+   <div class="jobs-block">
+   <h3>Consejos para aplicar</h3>
+   ${tips || "<p class='job-empty'>Sin consejos por ahora.</p>"}
+   </div>
+  `;
+  jobsResult.hidden = false;
+  }
+
+  function escapeHtml(value: string): string {
+  const div = document.createElement("div");
+  div.textContent = value;
+  return div.innerHTML;
+  }
+
+  function escapeAttr(value: string): string {
+  return value.replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  }
+
+  async function syncSession(): Promise<void> {
+  const session = await getSession();
+  if (session.authenticated && session.user) {
+   showApp(session.user);
+  } else {
+   clearToken();
+   showAuth();
+  }
+  }
+
+  // Tabs de acceso
+  const authTabs = Array.from(
+  document.querySelectorAll<HTMLButtonElement>("[data-auth-tab]"),
+  );
+
+  function activateAuthTab(tab: HTMLButtonElement, focus = false): void {
+  const target = tab.dataset.authTab;
+  authTabs.forEach((item) => {
+   const active = item.dataset.authTab === target;
+   item.classList.toggle("is-active", active);
+   item.setAttribute("aria-selected", String(active));
+   item.tabIndex = active ? 0 : -1;
+  });
+  loginForm.hidden = target !== "login";
+  registerForm.hidden = target !== "register";
+  setError(loginError, null);
+  setError(registerError, null);
+  if (focus) tab.focus();
+  }
+
+  authTabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => activateAuthTab(tab));
+  tab.addEventListener("keydown", (event) => {
+   if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+   event.preventDefault();
+   const direction = event.key === "ArrowRight" ? 1 : -1;
+   const next = authTabs[(index + direction + authTabs.length) % authTabs.length];
+   activateAuthTab(next, true);
+  });
+  });
+
+  loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  setError(loginError, null);
+  const data = new FormData(loginForm);
+  const submit = loginForm.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  submit.disabled = true;
+  try {
+   const result = await login({
+   email: String(data.get("email") || ""),
+   password: String(data.get("password") || ""),
+   });
+   setToken(result.token);
+   showApp(result.user);
+   await getSession().then((session) => {
+   if (session.user) showApp(session.user);
+   });
+  } catch (error) {
+   setError(loginError, apiErrorText(error, "No pudimos entrar."));
+  } finally {
+   submit.disabled = false;
+  }
+  });
+
+  // Forgot password link
+  const forgotLink = document.querySelector<HTMLAnchorElement>("#forgot-password-link");
+  const resetRequestForm = document.querySelector<HTMLFormElement>("#reset-request-form");
+  const resetConfirmForm = document.querySelector<HTMLFormElement>("#reset-confirm-form");
+  const resetRequestError = document.querySelector<HTMLElement>("#reset-request-error");
+  const resetConfirmError = document.querySelector<HTMLElement>("#reset-confirm-error");
+  const backToLoginLink = document.querySelector<HTMLAnchorElement>("#back-to-login-link");
+  const resetEmailInput = document.querySelector<HTMLInputElement>("#reset-email");
+  const resetUidInput = document.querySelector<HTMLInputElement>("#reset-uid");
+  const resetTokenInput = document.querySelector<HTMLInputElement>("#reset-token");
+  const resetNewPasswordInput = document.querySelector<HTMLInputElement>("#reset-new-password");
+  const resetConfirmPasswordInput = document.querySelector<HTMLInputElement>("#reset-confirm-password");
+
+  function showResetRequest(): void {
+  loginForm.hidden = true;
+  registerForm.hidden = true;
+  resetRequestForm.hidden = false;
+  resetConfirmForm.hidden = true;
+  resetRequestError.hidden = true;
+  resetRequestError.textContent = "";
+  if (resetEmailInput) resetEmailInput.value = "";
+  }
+
+  function showResetConfirm(uid: string, token: string): void {
+  loginForm.hidden = true;
+  registerForm.hidden = true;
+  resetRequestForm.hidden = true;
+  resetConfirmForm.hidden = false;
+  resetConfirmError.hidden = true;
+  resetConfirmError.textContent = "";
+  if (resetUidInput) resetUidInput.value = uid;
+  if (resetTokenInput) resetTokenInput.value = token;
+  if (resetNewPasswordInput) resetNewPasswordInput.value = "";
+  if (resetConfirmPasswordInput) resetConfirmPasswordInput.value = "";
+  }
+
+  function showLogin(): void {
+  loginForm.hidden = false;
+  registerForm.hidden = true;
+  resetRequestForm.hidden = true;
+  resetConfirmForm.hidden = true;
+  setError(loginError, null);
+  }
+
+  forgotLink?.addEventListener("click", (e) => {
+  e.preventDefault();
+  showResetRequest();
+  });
+
+  backToLoginLink?.addEventListener("click", (e) => {
+  e.preventDefault();
+  showLogin();
+  });
+
+  resetRequestForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  setError(resetRequestError, null);
+  const data = new FormData(resetRequestForm);
+  const submit = resetRequestForm.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  submit.disabled = true;
+  try {
+   await requestPasswordReset(String(data.get("email") || ""));
+   setStatus(resetRequestError, "Si el correo existe, recibirás instrucciones.", false);
+   resetRequestError.hidden = false;
+  } catch (error) {
+   setError(resetRequestError, apiErrorText(error, "No pudimos enviar el correo."));
+  } finally {
+   submit.disabled = false;
+  }
+  });
+
+  resetConfirmForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  setError(resetConfirmError, null);
+  const data = new FormData(resetConfirmForm);
+  const password = String(data.get("password") || "");
+  const confirmPassword = String(data.get("confirmPassword") || "");
+  if (password !== confirmPassword) {
+   setError(resetConfirmError, "Las contraseñas no coinciden.");
+   return;
+  }
+  if (password.length < 8) {
+   setError(resetConfirmError, "La contraseña debe tener al menos 8 caracteres.");
+   return;
+  }
+  const submit = resetConfirmForm.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  submit.disabled = true;
+  try {
+   const result = await confirmPasswordReset(
+   String(data.get("uid") || ""),
+   String(data.get("token") || ""),
+   password
+   );
+   setToken(result.token);
+   // Recargar sesión para obtener perfil actualizado
+   const session = await getSession();
+   if (session.user) showApp(session.user);
+  } catch (error) {
+   setError(resetConfirmError, apiErrorText(error, "No pudimos restablecer la contraseña."));
+  } finally {
+   submit.disabled = false;
+  }
+  });
+
+  registerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  setError(registerError, null);
+  const data = new FormData(registerForm);
+  const submit = registerForm.querySelector<HTMLButtonElement>("button[type=submit]")!;
+  submit.disabled = true;
+  try {
+   const result = await register({
+   name: String(data.get("name") || ""),
+   email: String(data.get("email") || ""),
+   password: String(data.get("password") || ""),
+   });
+   setToken(result.token);
+   showApp(result.user);
+  } catch (error) {
+   setError(
+   registerError,
+   apiErrorText(error, "No pudimos crear tu cuenta."),
+   );
+  } finally {
+   submit.disabled = false;
+  }
+  });
+
+  for (const field of costFields) {
+  field.addEventListener("input", updateCostTotal);
+  }
+  researchConsent.addEventListener("change", syncConsentStatus);
+
+  profileForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = new FormData(profileForm);
+  const submit = document.querySelector<HTMLButtonElement>(
+   'button[type="submit"][form="profile-form"]',
+  )!;
+  submit.disabled = true;
+  submit.classList.add("is-busy");
+  setStatus(profileStatus, "Guardando…");
+  try {
+   const result = await saveProfile({
+   displayName: String(data.get("displayName") || ""),
+   headline: String(data.get("headline") || ""),
+   location: String(data.get("location") || ""),
+   payoutHolderName: String(data.get("payoutHolderName") || ""),
+   payoutBankName: String(data.get("payoutBankName") || ""),
+   payoutClabe: String(data.get("payoutClabe") || ""),
+   bio: String(data.get("bio") || ""),
+   skills: String(data.get("skills") || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean),
+   tools: String(data.get("tools") || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean),
+   portfolioUrl: String(data.get("portfolioUrl") || ""),
+   linkedinUrl: String(data.get("linkedinUrl") || ""),
+   yearsExperience: Number(data.get("yearsExperience") || 0),
+   availability: String(data.get("availability") || "inmediata"),
+   desiredRoles: String(data.get("desiredRoles") || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean),
+   desiredModality: String(data.get("desiredModality") || "hibrido"),
+   desiredLocation: String(data.get("desiredLocation") || ""),
+   salaryMin: data.get("salaryMin") ? Number(data.get("salaryMin")) : null,
+   researchConsent: researchConsent.checked,
+   operatingCost: {
+    software: costValue("costSoftware"),
+    equipment: costValue("costEquipment"),
+    internet: costValue("costInternet"),
+    workspace: costValue("costWorkspace"),
+    other: costValue("costOther"),
+    shareAnonymously: costShare.checked,
+   },
+   });
+   currentUser = result.user;
+   fillProfile(result.user);
+   setStatus(profileStatus, `Perfil guardado · ${timeLabel()}`);
+  } catch (error) {
+   setStatus(
+   profileStatus,
+   apiErrorText(error, "No pudimos guardar tu perfil."),
+   true,
+   );
+  } finally {
+   submit.disabled = false;
+   submit.classList.remove("is-busy");
+  }
+  });
+
+  cvPick.addEventListener("click", () => cvFile.click());
+
+  cvDrop.addEventListener("click", (event) => {
+  if ((event.target as HTMLElement).closest("button")) return;
+  cvFile.click();
+  });
+
+  cvDrop.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+   event.preventDefault();
+   cvFile.click();
+  }
+  });
+
+  cvDrop.addEventListener("dragover", (event) => {
+  event.preventDefault();
+  cvDrop.classList.add("is-over");
+  });
+
+  cvDrop.addEventListener("dragleave", () => cvDrop.classList.remove("is-over"));
+
+  cvDrop.addEventListener("drop", (event) => {
+  event.preventDefault();
+  cvDrop.classList.remove("is-over");
+  const file = event.dataTransfer?.files?.[0];
+  if (file) void handleCv(file);
+  });
+
+  cvFile.addEventListener("change", () => {
+  const file = cvFile.files?.[0];
+  if (file) void handleCv(file);
+  });
+
+  async function handleCv(file: File): Promise<void> {
+  setStatus(cvStatus, "Subiendo CV…");
+  try {
+   const result = await uploadCv(file);
+   if (currentUser) {
+   currentUser.profile.cv = result.cv;
+   renderCv(result.cv);
+   refreshProfileState();
+   }
+   setStatus(cvStatus, `CV guardado · ${timeLabel()}`);
+   cvFile.value = "";
+  } catch (error) {
+   setStatus(
+   cvStatus,
+   apiErrorText(error, "No pudimos subir tu CV."),
+   true,
+   );
+  }
+  }
+
+  cvDelete.addEventListener("click", async () => {
+  setStatus(cvStatus, "Quitando CV…");
+  try {
+   await deleteCv();
+   if (currentUser) {
+   currentUser.profile.cv = null;
+   renderCv(null);
+   refreshProfileState();
+   }
+   setStatus(cvStatus, "CV eliminado.");
+  } catch {
+   setStatus(cvStatus, "No pudimos quitar el CV.", true);
+  }
+  });
+
+  jobsRun.addEventListener("click", async () => {
+  jobsRun.disabled = true;
+  jobsRun.classList.add("is-busy");
+  setStatus(jobsStatus, "Analizando tu perfil…");
+  setJobsState("loading");
+  try {
+   const data = await getRecommendations();
+   renderJobs(data);
+   setJobsState("result");
+   setStatus(jobsStatus, `Análisis actualizado · ${timeLabel()}`);
+  } catch (error) {
+   setJobsState("empty");
+   setStatus(
+   jobsStatus,
+   apiErrorText(error, "No pudimos generar recomendaciones."),
+   true,
+   );
+   if (error instanceof ApiError && error.message.includes("sesión")) {
+   clearToken();
+   showAuth();
+   }
+  } finally {
+   jobsRun.disabled = false;
+   jobsRun.classList.remove("is-busy");
+  }
+  });
+
+  document.querySelector("#logout")!.addEventListener("click", async () => {
+  await logout();
+  currentUser = null;
+  setJobsState("hidden");
+  setStatus(profileStatus, "");
+  setStatus(cvStatus, "");
+  showAuth();
+  });
+
+  const header = document.querySelector<HTMLElement>(".site-header");
+  if (header) {
+  const syncHeader = () =>
+   header.classList.toggle("is-scrolled", window.scrollY > 8);
+  syncHeader();
+  window.addEventListener("scroll", syncHeader, { passive: true });
+  }
+
+  // Tema
+  const themeToggle = document.querySelector<HTMLButtonElement>("#theme-toggle");
+  if (themeToggle) {
+  const root = document.documentElement;
+  const sync = () => {
+   const dark = root.dataset.theme === "dark";
+   themeToggle.setAttribute("aria-pressed", String(dark));
+   themeToggle.setAttribute(
+   "aria-label",
+   dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+   );
+  };
+  sync();
+  themeToggle.addEventListener("click", () => {
+   const dark = root.dataset.theme === "dark";
+   root.dataset.theme = dark ? "light" : "dark";
+   try {
+   localStorage.setItem("tarifa-theme", dark ? "light" : "dark");
+   } catch {
+   // Sin almacenamiento.
+   }
+   sync();
+  });
+  }
+
+  if (getToken()) {
+  void syncSession();
+  } else {
+  showAuth();
+  }
+ </script>
+ </body>
+</html>

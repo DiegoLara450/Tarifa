@@ -1,16 +1,1193 @@
 ---
+import "../styles/global.css";
+import QuoteForm from "../components/QuoteForm.astro";
+import ResultPanel from "../components/ResultPanel.astro";
+
+const siteUrl = (import.meta.env.PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+<!doctype html>
+<html lang="es-MX">
+ <head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content="#f5f5f7"
+ />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: dark)"
+  content="#000000"
+ />
+ <meta name="color-scheme" content="light dark" />
+ <script is:inline>
+  (() => {
+  try {
+   const stored = localStorage.getItem("tarifa-theme");
+   const dark = stored
+   ? stored === "dark"
+   : window.matchMedia("(prefers-color-scheme: dark)").matches;
+   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch {
+   document.documentElement.dataset.theme = "light";
+  }
+  })();
+ </script>
+ <title>TARIFA · ¿Cuánto cobrar por tu diseño? — </title>
+ <meta
+  name="description"
+  content="Calculadora de honorarios para estudiantes . Estima cuánto cobrar por tu trabajo en Guadalajara según horas, nivel, complejidad, derechos y tipo de cliente."
+ />
+ <meta property="og:title" content="TARIFA · ¿Cuánto cobrar por tu diseño?" />
+ <meta
+  property="og:description"
+  content="Una calculadora de honorarios para estudiantes . Ponle precio a tu tiempo."
+ />
+ <meta property="og:type" content="website" />
+ <meta property="og:site_name" content="TARIFA" />
+ <meta property="og:locale" content="es_MX" />
+ <meta property="og:image" content={ogImage} />
+ <meta property="og:image:width" content="1200" />
+ <meta property="og:image:height" content="630" />
+ <meta
+  property="og:image:alt"
+  content="TARIFA: precios claros para tu diseño, Guadalajara 2026."
+ />
+ <meta name="twitter:card" content="summary_large_image" />
+ <meta name="twitter:title" content="TARIFA · ¿Cuánto cobrar por tu diseño?" />
+ <meta
+  name="twitter:description"
+  content="Cotiza tu trabajo con datos, tres precios y un PDF listo para tu cliente."
+ />
+ <meta name="twitter:image" content={ogImage} />
+ <meta name="twitter:image:alt" content="TARIFA: precios claros para tu diseño, Guadalajara 2026." />
+ {siteUrl && <link rel="canonical" href={`${siteUrl}/`} />}
+ {siteUrl && <meta property="og:url" content={`${siteUrl}/`} />}
+ <script
+  type="application/ld+json"
+  set:html={JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "TARIFA",
+  applicationCategory: "FinanceApplication",
+  operatingSystem: "Web",
+  inLanguage: "es-MX",
+  description:
+   "Calculadora de honorarios para estudiantes y egresados .",
+  offers: {
+   "@type": "Offer",
+   price: "0",
+   priceCurrency: "MXN",
+  },
+  })}
+ />
+ <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+ <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+ <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+ <link rel="manifest" href="/manifest.webmanifest" />
+ <meta name="application-name" content="TARIFA" />
+ </head>
+ <body>
+ <a class="skip-link" href="#main">Saltar al contenido</a>
+ <header class="site-header">
+  <div class="site-header-inner">
+  <a class="brand" href="/" aria-label="TARIFA, inicio">
+   <span class="brand-mark">
+   <svg class="brand-icon" viewBox="0 0 64 64" aria-hidden="true">
+    <rect width="64" height="64" rx="15" fill="currentColor"></rect>
+    <path d="M17 19h30v8H37v20h-10V27H17z" fill="#fff"></path>
+   </svg>
+   <span>Tarifa</span>
+   </span>
+     </a>
+  <div class="header-actions">
+   <nav class="header-meta" aria-label="Contexto de la calculadora">
+   <span class="tag tag-accent">MXN · 2026</span>
+   </nav>
+   <a class="header-link" href="/cuenta">Mi cuenta</a>
+   <button
+   class="theme-toggle"
+   id="theme-toggle"
+   type="button"
+   aria-label="Cambiar a modo oscuro"
+   aria-pressed="false"
+   title="Cambiar tema"
+   >
+   <svg
+    class="icon-moon"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <path d="M20.2 14.5A8.4 8.4 0 0 1 9.5 3.8 8.7 8.7 0 1 0 20.2 14.5Z"></path>
+   </svg>
+   <svg
+    class="icon-sun"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.7"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+   >
+    <circle cx="12" cy="12" r="4.2"></circle>
+    <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+   </svg>
+   </button>
+  </div>
+  </div>
+ </header>
+
+ <main class="page" id="main">
+  <section class="hero" aria-labelledby="hero-title">
+  <p class="eyebrow">Para estudiantes y egresados de diseño</p>
+  <h1 id="hero-title">
+   ¿Cuánto cobrar?
+   <span>por tu diseño</span>
+  </h1>
+  <p class="lead">
+   Responde unas preguntas y obtén un precio defendible según tus horas,
+   tu nivel y el uso que el cliente dará a tu trabajo. Sin adivinar, sin
+   regalar tu chamba.
+  </p>
+
+  <ul class="hero-badges" aria-label="Qué incluye la calculadora">
+   <li>
+   <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="m4.5 10.5 3.3 3.3 7.7-8" />
+   </svg>
+   Cálculo gratis
+   </li>
+   <li>
+   <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="m4.5 10.5 3.3 3.3 7.7-8" />
+   </svg>
+   Sin registro
+   </li>
+   <li>
+   <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="m4.5 10.5 3.3 3.3 7.7-8" />
+   </svg>
+   PDF listo para tu cliente
+   </li>
+  </ul>
+
+  <aside class="hero-aside" aria-label="Cómo funciona">
+   <div class="aside-block">
+   <span class="aside-label">Para quién</span>
+   <p class="aside-value">
+    Estudiantes y egresados que están
+    empezando a cobrar por su trabajo.
+   </p>
+   </div>
+   <div class="aside-block accent">
+   <span class="aside-label">Regla de oro</span>
+   <p class="aside-value">
+    Cotiza por escrito, pide 50% de anticipo y no entregues los
+    archivos finales sin liquidar.
+   </p>
+   </div>
+  </aside>
+  </section>
+
+  <section class="calculator" id="calculadora" aria-label="Calculadora de tarifa">
+  <div class="panel panel-form">
+   <div class="panel-head">
+   <span class="panel-num">01</span>
+   <div>
+    <h2>El brief</h2>
+    <p>
+    Entre más honesto sea el brief, más real será el precio. Puedes
+    cambiar cualquier respuesta y recalcular.
+    </p>
+   </div>
+   </div>
+   <QuoteForm />
+  </div>
+
+  <div class="panel panel-result">
+   <ResultPanel />
+  </div>
+  </section>
+
+  <p class="disclaimer">
+  Los precios son una referencia. Ajusta
+  según tu portafolio, tu experiencia y lo que acuerdes por escrito con tu
+  cliente.
+  </p>
+
+  <footer class="site-footer">
+  <span>TARIFA</span>
+  <span>Hecho para la comunidad creativa · GDL</span>
+  <a href="/cuenta">Mi cuenta</a>
+  <a href="/preguntas-frecuentes">Preguntas frecuentes</a>
+  <a href="/terminos-y-condiciones">Términos y condiciones</a>
+  <a href="/privacidad">Privacidad</a>
+  </footer>
+ </main>
+
+ <script>
+  import {
+  requestQuote,
+  money,
+  factor,
+  MXN_PER_USD,
+  type Currency,
+  type PriceTier,
+  type QuoteInput,
+  type QuoteResult,
+  } from "../lib/quote";
+  import { jsPDF } from "jspdf";
+
+  const form = document.querySelector<HTMLFormElement>("#quote-form");
+
+  const header = document.querySelector<HTMLElement>(".site-header");
+  if (header) {
+  const syncHeader = () =>
+   header.classList.toggle("is-scrolled", window.scrollY > 8);
+  syncHeader();
+  window.addEventListener("scroll", syncHeader, { passive: true });
+  }
+
+  const root = document.documentElement;
+  const themeToggle =
+  document.querySelector<HTMLButtonElement>("#theme-toggle");
+  const themeMeta =
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
+  function readThemePreference(): "light" | "dark" | null {
+  try {
+   const stored = localStorage.getItem("tarifa-theme");
+   return stored === "dark" || stored === "light" ? stored : null;
+  } catch {
+   return null;
+  }
+  }
+
+  function applyTheme(theme: "light" | "dark", persist: boolean) {
+  const dark = theme === "dark";
+  root.dataset.theme = theme;
+  themeToggle?.setAttribute("aria-pressed", String(dark));
+  themeToggle?.setAttribute(
+   "aria-label",
+   dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+  );
+  themeMeta?.setAttribute("content", dark ? "#0b0b0f" : "#f5f5f7");
+  if (persist) {
+   try {
+   localStorage.setItem("tarifa-theme", theme);
+   } catch {
+   // Sin persistencia disponible; el tema sigue funcionando.
+   }
+  }
+  }
+
+  applyTheme(root.dataset.theme === "dark" ? "dark" : "light", false);
+
+  themeToggle?.addEventListener("click", () => {
+  applyTheme(root.dataset.theme === "dark" ? "light" : "dark", true);
+  });
+
+  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  systemTheme.addEventListener("change", (event) => {
+  if (!readThemePreference()) {
+   applyTheme(event.matches ? "dark" : "light", false);
+  }
+  });
+
+  if (form) {
+  const card = document.querySelector<HTMLElement>("#result-card")!;
+  const totalEl = document.querySelector<HTMLElement>("#result-total")!;
+  const rangeEl = document.querySelector<HTMLElement>("#result-range")!;
+  const taxNoteEl =
+   document.querySelector<HTMLElement>("#result-tax-note")!;
+  const bodyEl = document.querySelector<HTMLElement>("#result-body")!;
+  const breakdownEl =
+   document.querySelector<HTMLUListElement>("#result-breakdown")!;
+  const notesEl =
+   document.querySelector<HTMLUListElement>("#result-notes")!;
+  const errorEl = document.querySelector<HTMLElement>("#result-error")!;
+  const errorText =
+   document.querySelector<HTMLElement>("#result-error-message")!;
+  const hoursEl = document.querySelector<HTMLElement>("#stat-hours")!;
+  const rateEl = document.querySelector<HTMLElement>("#stat-rate")!;
+  const depositEl =
+   document.querySelector<HTMLElement>("#stat-deposit")!;
+  const statusEl = document.querySelector<HTMLElement>("#form-status")!;
+  const submitEl =
+   form?.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  const printEl =
+   document.querySelector<HTMLButtonElement>("#print-quote")!;
+  const currencyEl =
+   document.querySelector<HTMLElement>("#result-currency")!;
+  const fxEl = document.querySelector<HTMLElement>("#result-fx")!;
+  const currencyButtons = [
+   ...document.querySelectorAll<HTMLButtonElement>(".currency-option"),
+  ];
+  const priceLow = document.querySelector<HTMLElement>("#price-low")!;
+  const priceMid = document.querySelector<HTMLElement>("#price-mid")!;
+  const priceHigh = document.querySelector<HTMLElement>("#price-high")!;
+  const priceButtons = [
+   ...document.querySelectorAll<HTMLButtonElement>(".price-option"),
+  ];
+  const printLogo =
+   document.querySelector<HTMLImageElement>("#print-logo");
+  const printDate = document.querySelector<HTMLElement>("#print-date");
+  const printTax = document.querySelector<HTMLElement>("#print-tax");
+  const printProject =
+   document.querySelector<HTMLElement>("#print-project");
+  const printClient =
+   document.querySelector<HTMLElement>("#print-client");
+  const printRights =
+   document.querySelector<HTMLElement>("#print-rights");
+  const printExtras =
+   document.querySelector<HTMLElement>("#print-extras");
+  const printHours = document.querySelector<HTMLElement>("#print-hours");
+  const printDeposit =
+   document.querySelector<HTMLElement>("#print-deposit");
+
+  const logoInput =
+   document.querySelector<HTMLInputElement>("#logo-file");
+  const logoDrop = document.querySelector<HTMLElement>("#logo-drop");
+  const logoTrigger =
+   document.querySelector<HTMLElement>("#logo-trigger");
+  const logoPreviewWrap =
+   document.querySelector<HTMLElement>("#logo-preview-wrap");
+  const logoPreview =
+   document.querySelector<HTMLImageElement>("#logo-preview");
+  const logoName = document.querySelector<HTMLElement>("#logo-file-name");
+  const logoRemove =
+   document.querySelector<HTMLButtonElement>("#logo-remove");
+  const logoError = document.querySelector<HTMLElement>("#logo-error");
+  const brandEl = document.querySelector<HTMLElement>("#result-brand");
+  const brandLogo =
+   document.querySelector<HTMLImageElement>("#result-logo");
+
+  let latest: QuoteResult | null = null;
+  let hasResult = false;
+  let hasScrolled = false;
+  let logoDataUrl: string | null = null;
+  let controller: AbortController | null = null;
+  let sequence = 0;
+  let timer: number | undefined;
+  let currency: Currency = "MXN";
+  let tier: PriceTier = "recomendada";
+
+  const TIER_NAMES: Record<PriceTier, string> = {
+   baja: "Opción baja",
+   recomendada: "Opción recomendada",
+   alta: "Opción alta",
+  };
+
+  function readInput(): QuoteInput {
+   const data = new FormData(form!);
+   return {
+   projectType: String(data.get("projectType")),
+   experience: String(data.get("experience")),
+   complexity: String(data.get("complexity")),
+   urgency: String(data.get("urgency")),
+   rights: String(data.get("rights")),
+   client: String(data.get("client")),
+   extraRounds: Number(data.get("extraRounds") ?? 0),
+   extras: data.getAll("extras").map(String),
+   invoice: data.get("invoice") === "si",
+   };
+  }
+
+  function setStatus(text: string, isError = false) {
+   statusEl.textContent = text;
+   statusEl.classList.toggle("is-error", isError);
+  }
+
+
+  function setBusy(busy: boolean) {
+   card.setAttribute("aria-busy", String(busy));
+   card.classList.toggle("is-loading", busy);
+   submitEl.disabled = busy;
+   submitEl.textContent = busy ? "Calculando…" : "Calcular mi tarifa";
+  }
+
+  function addRow(
+   label: string,
+   value: string,
+   modifier = "",
+  ) {
+   const row = document.createElement("li");
+   row.className = `breakdown-row${modifier ? ` ${modifier}` : ""}`;
+   const left = document.createElement("span");
+   left.textContent = label;
+   const right = document.createElement("span");
+   right.textContent = value;
+   row.append(left, right);
+   breakdownEl.append(row);
+  }
+
+  function animateResult() {
+   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+   return;
+   }
+
+   const easing = "cubic-bezier(0.22, 0.8, 0.28, 1)";
+
+   totalEl.getAnimations().forEach((animation) => animation.cancel());
+   bodyEl.getAnimations().forEach((animation) => animation.cancel());
+
+   totalEl.animate(
+   [
+    { opacity: 0, transform: "translateY(7px)" },
+    { opacity: 1, transform: "translateY(0)" },
+   ],
+   { duration: 420, easing },
+   );
+
+   bodyEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+   duration: 320,
+   easing,
+   });
+
+   [...breakdownEl.children].forEach((row, index) => {
+   row.animate(
+    [
+    { opacity: 0, transform: "translateY(4px)" },
+    { opacity: 1, transform: "translateY(0)" },
+    ],
+    {
+    duration: 280,
+    delay: 40 + index * 22,
+    easing,
+    fill: "backwards",
+    },
+   );
+   });
+  }
+
+  function render(result: QuoteResult, animate = true) {
+   latest = result;
+   hasResult = true;
+
+   const option = result.options[tier] ?? result.options.recomendada;
+   const optionName = TIER_NAMES[tier];
+
+   priceLow.textContent = money(result.options.baja.total, currency);
+   priceMid.textContent = money(result.options.recomendada.total, currency);
+   priceHigh.textContent = money(result.options.alta.total, currency);
+
+   totalEl.textContent = money(option.total, currency);
+   currencyEl.textContent = currency;
+   rangeEl.textContent = `Anticipo 50%: ${money(
+   option.deposit,
+   currency,
+   )} · ${optionName}`;
+   taxNoteEl.textContent = `${
+   result.invoice ? "IVA incluido" : "Sin IVA"
+   } · Piso de negociación: ${money(result.floor, currency)}`;
+
+   if (currency === "USD") {
+   fxEl.hidden = false;
+   fxEl.textContent = `Tipo de cambio referencial: 1 USD = $${MXN_PER_USD.toFixed(
+    2,
+   )} MXN`;
+   } else {
+   fxEl.hidden = true;
+   }
+
+   hoursEl.textContent = `${result.hours.total} h`;
+   rateEl.textContent = `${money(result.effectiveHourly, currency)}/h`;
+   depositEl.textContent = money(option.deposit, currency);
+
+   breakdownEl.replaceChildren();
+   addRow(`Horas de proyecto`, `${result.hours.project} h`, "is-subtle");
+   if (result.hours.extras > 0) {
+   addRow(`Extras`, `+${result.hours.extras} h`, "is-subtle");
+   }
+   addRow(
+   `Base · ${result.hours.total} h × ${money(
+    result.hourlyRate,
+    currency,
+   )}/h`,
+   money(result.base, currency),
+   );
+   for (const adjustment of result.adjustments) {
+   addRow(
+    `${adjustment.label} ${factor(adjustment.factor)}`,
+    `+${money(adjustment.amount, currency)}`,
+   );
+   }
+   if (tier !== "recomendada") {
+   const delta = option.subtotal - result.subtotal;
+   addRow(
+    optionName,
+    `${delta >= 0 ? "+" : "−"}${money(
+    Math.abs(delta),
+    currency,
+    )}`,
+   );
+   }
+   addRow("Subtotal", money(option.subtotal, currency), "is-subtle");
+   if (option.iva > 0) {
+   addRow("IVA (16%)", `+${money(option.iva, currency)}`);
+   }
+   addRow("Total", money(option.total, currency), "is-total");
+
+   notesEl.replaceChildren();
+   for (const note of result.notes) {
+   const item = document.createElement("li");
+   item.textContent = note;
+   notesEl.append(item);
+   }
+
+   if (printTax) {
+   printTax.textContent = `${
+    result.invoice ? "Precios con IVA incluido" : "Precios sin IVA"
+   } · ${currency}`;
+   }
+   if (printProject) printProject.textContent = result.labels.projectType;
+   if (printClient) printClient.textContent = result.labels.client;
+   if (printRights) printRights.textContent = result.labels.rights;
+   if (printExtras) {
+   printExtras.textContent = result.labels.extras.length
+    ? result.labels.extras.join(", ")
+    : "Sin extras";
+   }
+   if (printHours) printHours.textContent = `${result.hours.total} h`;
+   if (printDeposit) {
+   printDeposit.textContent = money(option.deposit, currency);
+   }
+
+   errorEl.hidden = true;
+   bodyEl.hidden = false;
+   setStatus("Listo. Si cambias algo, se recalcula solo.");
+   if (animate) animateResult();
+  }
+
+  function syncTierButtons() {
+   for (const button of priceButtons) {
+   const active = button.dataset.tier === tier;
+   button.classList.toggle("is-active", active);
+   button.setAttribute("aria-pressed", String(active));
+   }
+  }
+
+  function setTier(next: PriceTier, persist = true) {
+   tier = next;
+   syncTierButtons();
+   if (persist) {
+   try {
+    localStorage.setItem("tarifa-tier", next);
+   } catch {
+    // Sin persistencia disponible; la opción sigue funcionando.
+   }
+   }
+   if (latest) render(latest, false);
+  }
+
+  function syncCurrencyButtons() {
+   for (const button of currencyButtons) {
+   const active = button.dataset.currency === currency;
+   button.classList.toggle("is-active", active);
+   button.setAttribute("aria-pressed", String(active));
+   }
+  }
+
+  function setCurrency(next: Currency, persist = true) {
+   currency = next;
+   currencyEl.textContent = next;
+   syncCurrencyButtons();
+   if (persist) {
+   try {
+    localStorage.setItem("tarifa-currency", next);
+   } catch {
+    // Sin persistencia disponible; la moneda sigue funcionando.
+   }
+   }
+   if (latest) render(latest, false);
+  }
+
+  try {
+   const storedCurrency = localStorage.getItem("tarifa-currency");
+   if (storedCurrency === "USD" || storedCurrency === "MXN") {
+   currency = storedCurrency;
+   }
+   const storedTier = localStorage.getItem("tarifa-tier");
+   if (
+   storedTier === "baja" ||
+   storedTier === "recomendada" ||
+   storedTier === "alta"
+   ) {
+   tier = storedTier;
+   }
+  } catch {
+   // Usamos MXN y la opción recomendada por defecto.
+  }
+  currencyEl.textContent = currency;
+  syncCurrencyButtons();
+  syncTierButtons();
+
+
+
+  if (printDate) {
+   const today = new Intl.DateTimeFormat("es-MX", {
+   day: "numeric",
+   month: "long",
+   year: "numeric",
+   }).format(new Date());
+   printDate.textContent = `Guadalajara, Jalisco · ${today}`;
+  }
+
+  for (const button of currencyButtons) {
+   button.addEventListener("click", () => {
+   const next = button.dataset.currency as Currency | undefined;
+   if (next && next !== currency) setCurrency(next);
+   });
+  }
+
+  for (const button of priceButtons) {
+   button.addEventListener("click", () => {
+   const next = button.dataset.tier as PriceTier | undefined;
+   if (next && next !== tier) setTier(next);
+   });
+  }
+
+  function showError(message: string) {
+   bodyEl.hidden = true;
+   errorEl.hidden = false;
+   errorText.textContent = message;
+   totalEl.textContent = "$—";
+   rangeEl.textContent = "Revisa los datos e intenta de nuevo.";
+   setStatus(message, true);
+  }
+
+  async function run(focusResult = false, record = false) {
+   const id = ++sequence;
+   controller?.abort();
+   controller = new AbortController();
+   setBusy(true);
+   setStatus(hasResult ? "Actualizando…" : "Calculando…");
+
+   try {
+   const result = await requestQuote(
+    record ? { ...readInput(), record: true } : readInput(),
+    controller.signal,
+   );
+   if (id !== sequence) return;
+   render(result);
+
+   if (
+    focusResult &&
+    !hasScrolled &&
+    window.matchMedia("(max-width: 1199px)").matches
+   ) {
+    hasScrolled = true;
+    const target =
+    card.closest<HTMLElement>(".panel-result") ?? card;
+    requestAnimationFrame(() =>
+    target.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+   }
+   } catch (error) {
+   if (id !== sequence) return;
+   if (error instanceof DOMException && error.name === "AbortError") {
+    return;
+   }
+   showError(
+    error instanceof Error
+    ? error.message
+    : "Ocurrió un error inesperado. Intenta de nuevo.",
+   );
+   } finally {
+   if (id === sequence) setBusy(false);
+   }
+  }
+
+  function schedule() {
+   window.clearTimeout(timer);
+   timer = window.setTimeout(run, 250);
+  }
+
+  function summary(result: QuoteResult): string {
+   const option = result.options[tier] ?? result.options.recomendada;
+   const extras = result.labels.extras.length
+   ? result.labels.extras.join(", ")
+   : "Sin extras";
+
+   return [
+   "Cotización de diseño",
+   "",
+   `Proyecto: ${result.labels.projectType}`,
+   `Cliente: ${result.labels.client}`,
+   `Derechos de uso: ${result.labels.rights}`,
+   `Incluye: ${extras}`,
+   `Tiempo estimado: ${result.hours.total} h`,
+   "",
+   `Precio: ${money(option.total, currency)} ${currency} ${
+    result.invoice ? "(IVA incluido)" : "(sin IVA)"
+   }`,
+   `Anticipo (50%): ${money(option.deposit, currency)} ${currency}`,
+   currency === "USD"
+    ? `Tipo de cambio referencial: 1 USD = $${MXN_PER_USD.toFixed(
+     2,
+    )} MXN`
+    : null,
+   "",
+   "Incluye 2 rondas de cambios. Vigencia de la cotización: 30 días.",
+   ]
+   .filter(Boolean)
+   .join("\n");
+  }
+
+  async function createPaymentLink(totalMxn: number): Promise<{payUrl:string; platformFeeMxn:number; premiumApplied:boolean; mpConfigured:boolean} | null> {
+   try {
+    const token = localStorage.getItem("tarifa-token");
+    const headers: Record<string,string> = {"Content-Type":"application/json"};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(`${API_URL}/api/payments/link`, {
+     method: "POST",
+     headers,
+     body: JSON.stringify({ amountMxn: totalMxn, concept: `Cotización ${latest?.labels.projectType || "proyecto"}`, quote: latest }),
+    });
+    const data = await res.json();
+    if (!res.ok) return null;
+    return data;
+   } catch { return null; }
+  }
+
+  async function qrDataUrl(text: string): Promise<string | null> {
+   try {
+    const res = await fetch(`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(text)}`);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise((resolve) => {
+     const reader = new FileReader();
+     reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : null);
+     reader.onerror = () => resolve(null);
+     reader.readAsDataURL(blob);
+    });
+   } catch { return null; }
+  }
+
+  function loadImage(src: string): Promise<HTMLImageElement> {
+   return new Promise((resolve, reject) => {
+   const image = new Image();
+   image.onload = () => resolve(image);
+   image.onerror = () => reject(new Error("No se pudo leer la imagen."));
+   image.src = src;
+   });
+  }
+
+  async function imageToPng(src: string): Promise<string | null> {
+   try {
+   const image = await loadImage(src);
+   const longest = Math.max(image.naturalWidth, image.naturalHeight);
+   const scale = longest > 1200 ? 1200 / longest : 1;
+   const canvas = document.createElement("canvas");
+   canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+   canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+   const context = canvas.getContext("2d");
+   if (!context) return null;
+   context.drawImage(image, 0, 0, canvas.width, canvas.height);
+   return canvas.toDataURL("image/png");
+   } catch {
+   return null;
+   }
+  }
+
+  async function downloadPdf() {
+   if (!latest) return;
+
+   const result = latest;
+   const option = result.options[tier] ?? result.options.recomendada;
+   const pay = await createPaymentLink(option.total);
+   const payUrl = pay?.payUrl || "";
+   const qr = payUrl ? await qrDataUrl(payUrl) : null;
+   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+   const pageWidth = 210;
+   const margin = 16;
+   const contentWidth = pageWidth - margin * 2;
+
+   const ink: [number, number, number] = [24, 24, 27];
+   const muted: [number, number, number] = [113, 113, 122];
+   const soft: [number, number, number] = [244, 244, 245];
+   const hairline: [number, number, number] = [228, 228, 231];
+   const accent: [number, number, number] = [29, 29, 31];
+   const accentSoft: [number, number, number] = [250, 250, 250];
+
+   const setColor = (c: [number, number, number], fill = false) => {
+   if (fill) doc.setFillColor(c[0], c[1], c[2]);
+   else doc.setTextColor(c[0], c[1], c[2]);
+   };
+   const setDraw = (c: [number, number, number], w = 0.2) => {
+   doc.setDrawColor(c[0], c[1], c[2]);
+   doc.setLineWidth(w);
+   };
+
+   doc.setFillColor(accent[0], accent[1], accent[2]);
+   doc.rect(0, 0, pageWidth, 3.2, "F");
+
+   let y = margin;
+   let drewLogo = false;
+   let headerBottom = y + 10;
+
+   if (logoDataUrl) {
+   const png = await imageToPng(logoDataUrl);
+   if (png) {
+    try {
+    const props = doc.getImageProperties(png);
+    const scale = Math.min(42 / props.width, 14 / props.height);
+    const lw = props.width * scale;
+    const lh = props.height * scale;
+    doc.addImage(png, "PNG", margin, y, lw, lh, undefined, "FAST");
+    const tx = margin + lw + 7;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    setColor(muted);
+    if ((doc as any).setCharSpace) (doc as any).setCharSpace(0.35);
+    doc.text("COTIZACIÓN", tx, y + 2.8);
+    if ((doc as any).setCharSpace) (doc as any).setCharSpace(0);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    setColor(ink);
+    doc.text("Propuesta de diseño", tx, y + 8.3);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    setColor(muted);
+    doc.text(printDate?.textContent?.trim() || "Guadalajara, Jalisco", tx, y + 12.4);
+    headerBottom = y + Math.max(lh, 13);
+    drewLogo = true;
+    } catch {
+    // seguimos sin logotipo
+    }
+   }
+   }
+
+   if (!drewLogo) {
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(8);
+   setColor(muted);
+   if ((doc as any).setCharSpace) (doc as any).setCharSpace(0.35);
+   doc.text("COTIZACIÓN", margin, y + 2.5);
+   if ((doc as any).setCharSpace) (doc as any).setCharSpace(0);
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(20);
+   setColor(ink);
+   doc.text("Propuesta de diseño", margin, y + 9);
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(8.5);
+   setColor(muted);
+   doc.text(printDate?.textContent?.trim() || "Guadalajara, Jalisco", margin, y + 13.4);
+   headerBottom = y + 14;
+   }
+
+   y = headerBottom + 5;
+   setDraw(hairline, 0.3);
+   doc.line(margin, y, pageWidth - margin, y);
+
+   y += 8;
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(7.5);
+   setColor(muted);
+   if ((doc as any).setCharSpace) (doc as any).setCharSpace(0.25);
+   doc.text("TOTAL DEL PROYECTO", margin, y);
+   if ((doc as any).setCharSpace) (doc as any).setCharSpace(0);
+
+   const totalText = money(option.total, currency);
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(32);
+   setColor(ink);
+   doc.text(totalText, margin, y + 10);
+   const tw = doc.getTextWidth(totalText);
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(11);
+   setColor(muted);
+   doc.text(currency, margin + tw + 2, y + 10);
+
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(8.5);
+   setColor(muted);
+   const taxLine = `${result.invoice ? "Precios con IVA incluido" : "Precios sin IVA"} · ${currency}`;
+   doc.text(taxLine, margin, y + 15.2);
+
+   const summaryRight = pageWidth - margin;
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(7.5);
+   setColor(muted);
+   doc.text("Anticipo (50%)", summaryRight, y + 3.2, { align: "right" });
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(11);
+   setColor(ink);
+   doc.text(money(option.deposit, currency), summaryRight, y + 8.2, { align: "right" });
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(7.5);
+   setColor(muted);
+   doc.text(`${result.hours.total} horas estimadas`, summaryRight, y + 12.4, { align: "right" });
+
+   y += 20.5;
+
+   const details: Array<[string, string]> = [
+   ["Proyecto", result.labels.projectType],
+   ["Cliente", result.labels.client],
+   ["Derechos de uso", result.labels.rights],
+   ["Incluye", result.labels.extras.length ? result.labels.extras.join(", ") : "Sin extras"],
+   ["Tiempo estimado", `${result.hours.total} h`],
+   ["Entrega", result.labels.urgency],
+   ];
+
+   const panelPad = 4.2;
+   const colGap = 8;
+   const colW = (contentWidth - panelPad * 2 - colGap) / 2;
+   const rowHeights: number[] = [];
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(9);
+   for (let i = 0; i < details.length; i += 2) {
+   const a = details[i];
+   const b = details[i + 1];
+   const lines = Math.max(
+    1,
+    doc.splitTextToSize(a[1], colW).length,
+    b ? doc.splitTextToSize(b[1], colW).length : 0,
+   );
+   rowHeights.push(6.4 + lines * 4);
+   }
+   const panelH = panelPad * 2 + rowHeights.reduce((n, h) => n + h, 0) - 1.5;
+   setColor(soft, true);
+   setDraw(hairline, 0.25);
+   doc.roundedRect(margin, y, contentWidth, panelH, 2.5, 2.5, "FD");
+
+   let ry = y + panelPad;
+   for (let i = 0; i < details.length; i += 2) {
+   for (let c = 0; c < 2; c += 1) {
+    const cell = details[i + c];
+    if (!cell) continue;
+    const cx = margin + panelPad + c * (colW + colGap);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.2);
+    setColor(muted);
+    doc.text(cell[0].toUpperCase(), cx, ry + 2.2);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    setColor(ink);
+    doc.text(doc.splitTextToSize(cell[1], colW), cx, ry + 6.1);
+   }
+   ry += rowHeights[i / 2];
+   }
+
+   y += panelH + 8;
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(10);
+   setColor(ink);
+   doc.text("Desglose del precio", margin, y);
+   y += 3.8;
+   setDraw(hairline, 0.25);
+   doc.line(margin, y, pageWidth - margin, y);
+   y += 1.5;
+
+   const breakdown: Array<{ label: string; value: string; subtle?: boolean; total?: boolean }> = [
+   { label: "Horas de proyecto", value: `${result.hours.project} h`, subtle: true },
+   ];
+   if (result.hours.extras > 0) {
+   breakdown.push({ label: "Horas de extras", value: `+${result.hours.extras} h`, subtle: true });
+   }
+   breakdown.push({
+   label: `Base · ${result.hours.total} h × ${money(result.hourlyRate, currency)}/h`,
+   value: money(result.base, currency),
+   });
+   for (const adj of result.adjustments) {
+   breakdown.push({
+    label: `${adj.label} ${factor(adj.factor)}`,
+    value: `+${money(adj.amount, currency)}`,
+   });
+   }
+   if (tier !== "recomendada") {
+   const delta = option.subtotal - result.subtotal;
+   breakdown.push({
+    label: `Ajuste por ${TIER_NAMES[tier].toLowerCase()}`,
+    value: `${delta >= 0 ? "+" : "-"}${money(Math.abs(delta), currency)}`,
+   });
+   }
+   breakdown.push({ label: "Subtotal", value: money(option.subtotal, currency), subtle: true });
+   if (option.iva > 0) {
+   breakdown.push({ label: "IVA (16%)", value: `+${money(option.iva, currency)}` });
+   }
+   breakdown.push({ label: "Total", value: money(option.total, currency), total: true });
+
+   breakdown.forEach((row, index) => {
+   if (row.total) {
+    y += 1.2;
+    setColor(accentSoft, true);
+    setDraw([220, 220, 224], 0.25);
+    doc.roundedRect(margin, y, contentWidth, 9.5, 1.8, 1.8, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    setColor(ink);
+    doc.text(row.label, margin + 3.2, y + 6.2);
+    doc.text(row.value, pageWidth - margin - 3.2, y + 6.2, { align: "right" });
+    y += 11;
+    return;
+   }
+
+   const rowH = 5.3;
+   doc.setFont("helvetica", row.subtle ? "normal" : "normal");
+   doc.setFontSize(9);
+   setColor(row.subtle ? muted : ink);
+   doc.text(row.label, margin, y + 3.7);
+   doc.setFont("helvetica", row.subtle ? "normal" : "bold");
+   setColor(row.subtle ? muted : ink);
+   doc.text(row.value, pageWidth - margin, y + 3.7, { align: "right" });
+   y += rowH;
+   if (!breakdown[index + 1]?.total) {
+    setDraw(hairline, 0.2);
+    doc.line(margin, y, pageWidth - margin, y);
+   }
+   });
+
+   y += 4.5;
+   setDraw(hairline, 0.25);
+   doc.line(margin, y, pageWidth - margin, y);
+   y += 4.2;
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(7.8);
+   setColor(muted);
+   doc.text(
+   "Incluye 2 rondas de cambios. Vigencia de la cotización: 30 días.",
+   margin,
+   y,
+   );
+
+   doc.save("cotizacion-de-diseno.pdf");
+  }
+
+  const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+
+  function showLogoError(message: string) {
+   if (!logoError) return;
+   logoError.textContent = message;
+   logoError.hidden = false;
+  }
+
+  function clearLogoError() {
+   if (logoError) logoError.hidden = true;
+  }
+
+  function applyLogo(dataUrl: string | null, fileName = "") {
+   if (!logoInput || !logoPreviewWrap || !logoTrigger || !brandEl) {
+   return;
+   }
+   if (dataUrl) {
+   logoDataUrl = dataUrl;
+   if (logoPreview) logoPreview.src = dataUrl;
+   if (brandLogo) brandLogo.src = dataUrl;
+   if (printLogo) {
+    printLogo.src = dataUrl;
+    printLogo.hidden = false;
+   }
+   if (logoName) logoName.textContent = fileName || "Logotipo";
+   logoPreviewWrap.hidden = false;
+   logoTrigger.hidden = true;
+   brandEl.hidden = false;
+   } else {
+   logoDataUrl = null;
+   logoPreview?.removeAttribute("src");
+   brandLogo?.removeAttribute("src");
+   if (printLogo) {
+    printLogo.removeAttribute("src");
+    printLogo.hidden = true;
+   }
+   logoPreviewWrap.hidden = true;
+   logoTrigger.hidden = false;
+   brandEl.hidden = true;
+   logoInput.value = "";
+   }
+  }
+
+  function handleLogoFile(file: File | undefined | null) {
+   clearLogoError();
+   if (!file) return;
+   if (!file.type.startsWith("image/")) {
+   showLogoError(
+    "Ese archivo no es una imagen. Usa PNG, JPG, SVG o WEBP.",
+   );
+   if (logoInput) logoInput.value = "";
+   return;
+   }
+   if (file.size > LOGO_MAX_BYTES) {
+   showLogoError(
+    "El logotipo pesa más de 2 MB. Sube una versión más ligera.",
+   );
+   if (logoInput) logoInput.value = "";
+   return;
+   }
+   const reader = new FileReader();
+   reader.onload = () => {
+   if (typeof reader.result === "string") {
+    applyLogo(reader.result, file.name);
+   }
+   };
+   reader.onerror = () =>
+   showLogoError("No pudimos leer el archivo. Intenta de nuevo.");
+   reader.readAsDataURL(file);
+  }
+
+  logoInput?.addEventListener("change", () =>
+   handleLogoFile(logoInput.files?.[0]),
+  );
+
+  logoRemove?.addEventListener("click", () => {
+   applyLogo(null);
+   setStatus("Logotipo eliminado.");
+  });
+
+  if (logoDrop) {
+   const setDragging = (state: boolean) =>
+   logoDrop.classList.toggle("is-dragging", state);
+
+   for (const type of ["dragenter", "dragover"] as const) {
+   logoDrop.addEventListener(type, (event) => {
+    event.preventDefault();
+    setDragging(true);
+   });
+   }
+
+   for (const type of ["dragleave", "dragend", "drop"] as const) {
+   logoDrop.addEventListener(type, (event) => {
+    event.preventDefault();
+    setDragging(false);
+   });
+   }
+
+   logoDrop.addEventListener("drop", (event) => {
+   const file = event.dataTransfer?.files?.[0];
+   if (file) handleLogoFile(file);
+   });
+  }
+
+  form.addEventListener("submit", (event) => {
+   event.preventDefault();
+   run(true, true);
+  });
+
+  form.addEventListener("change", () => {
+   if (hasResult) schedule();
+  });
+
+  printEl.addEventListener("click", async () => {
+   printEl.disabled = true;
+   try {
+   await downloadPdf();
+   setStatus("PDF descargado.");
+   } catch {
+   setStatus("No se pudo generar el PDF. Intenta de nuevo.", true);
+   } finally {
+   printEl.disabled = false;
+   }
+  });
+  }
+ </script>
+ </body>
 </html>
