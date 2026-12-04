@@ -1,0 +1,166 @@
+import os
+from pathlib import Path
+
+import dj_database_url
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def env_list(name: str, default: str = "") -> list[str]:
+  raw = os.environ.get(name, default)
+  return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def env_bool(name: str, default: bool = False) -> bool:
+  value = os.environ.get(name)
+  if value is None:
+    return default
+  return value.lower() in {"1", "true", "yes", "on"}
+
+
+SECRET_KEY = os.environ.get(
+  "DJANGO_SECRET_KEY", "dev-only-insecure-key-tarifa-tarifa"
+)
+DEBUG = env_bool("DJANGO_DEBUG", True)
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")
+
+INSTALLED_APPS = [
+  "corsheaders",
+  "django.contrib.contenttypes",
+  "django.contrib.auth",
+  "rest_framework",
+  "quotes",
+  "accounts",
+]
+
+MIDDLEWARE = [
+  "django.middleware.security.SecurityMiddleware",
+  "corsheaders.middleware.CorsMiddleware",
+  "django.middleware.common.CommonMiddleware",
+]
+
+ROOT_URLCONF = "tarifa.urls"
+WSGI_APPLICATION = "tarifa.wsgi.application"
+ASGI_APPLICATION = "tarifa.asgi.application"
+
+TEMPLATES: list[dict[str, object]] = []
+
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if DATABASE_URL:
+  DATABASES = {
+    "default": dj_database_url.config(
+      default=DATABASE_URL,
+      conn_max_age=600,
+      ssl_require=env_bool("DATABASE_SSL_REQUIRE", not DEBUG),
+    )
+  }
+else:
+  DATABASES = {
+    "default": {
+      "ENGINE": "django.db.backends.sqlite3",
+      "NAME": BASE_DIR / "db.sqlite3",
+    }
+  }
+
+LANGUAGE_CODE = "es-mx"
+TIME_ZONE = "America/Mexico_City"
+USE_I18N = True
+USE_TZ = True
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+APPEND_SLASH = False
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+# URL pública del frontend (para enlaces de reset de contraseña, etc.).
+PUBLIC_SITE_URL = os.environ.get("PUBLIC_SITE_URL", "").rstrip("/")
+
+# CORS: local por defecto y cualquier sitio de Netlify (incluye previews).
+CORS_ALLOWED_ORIGINS = env_list(
+  "CORS_ALLOWED_ORIGINS",
+  "http://localhost:4321,http://127.0.0.1:4321,"
+  "http://localhost:5173,http://127.0.0.1:5173",
+)
+CORS_ALLOWED_ORIGIN_REGEXES = env_list(
+  "CORS_ALLOWED_ORIGIN_REGEXES",
+  r"^http://localhost:\d+$,^http://127\.0\.0\.1:\d+$,^https://.*\.netlify\.app$",
+)
+CORS_ALLOW_ALL_ORIGINS = env_bool("CORS_ALLOW_ALL_ORIGINS", False)
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+if not DEBUG:
+  SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+  SESSION_COOKIE_SECURE = True
+  CSRF_COOKIE_SECURE = True
+  SECURE_CONTENT_TYPE_NOSNIFF = True
+  SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+  X_FRAME_OPTIONS = "DENY"
+
+# Cache configuration for rate limiting
+REDIS_URL = os.environ.get("REDIS_URL", "").strip()
+if REDIS_URL:
+  CACHES = {
+    "default": {
+      "BACKEND": "django.core.cache.backends.redis.RedisCache",
+      "LOCATION": REDIS_URL,
+    }
+  }
+else:
+  CACHES = {
+    "default": {
+      "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+      "LOCATION": "tarifa",
+    }
+  }
+
+# Analítica anónima de cotizaciones. Se apaga con QUOTE_ANALYTICS_ENABLED=false.
+QUOTE_ANALYTICS_ENABLED = env_bool("QUOTE_ANALYTICS_ENABLED", True)
+
+# Versión del consentimiento de investigación. Súbela cuando cambie el texto.
+RESEARCH_CONSENT_VERSION = os.environ.get("RESEARCH_CONSENT_VERSION", "2026-12")
+
+# Token del panel interno de datos. Sin token, /api/insights/overview responde 503.
+INSIGHTS_TOKEN = os.environ.get("INSIGHTS_TOKEN", "")
+
+# Rate limiting (habilitado por defecto en producción; puede apagarse por env).
+RATELIMIT_ENABLE = env_bool("RATELIMIT_ENABLE", not DEBUG)
+RATELIMIT_USE_CACHE = "default"
+
+# DRF settings
+REST_FRAMEWORK = {
+  "DEFAULT_RENDERER_CLASSES": [
+    "rest_framework.renderers.JSONRenderer",
+  ],
+  "DEFAULT_PARSER_CLASSES": [
+    "rest_framework.parsers.JSONParser",
+    "rest_framework.parsers.FormParser",
+    "rest_framework.parsers.MultiPartParser",
+  ],
+  "EXCEPTION_HANDLER": "rest_framework.views.exception_handler",
+}
+
+# Mercado Pago
+MERCADO_PAGO_WEBHOOK_SECRET = os.environ.get("MERCADO_PAGO_WEBHOOK_SECRET", "")
+MP_ACCESS_TOKEN = os.environ.get("MP_ACCESS_TOKEN", "")  # plataforma (recibe comisión/suscripciones)
+MP_PUBLIC_KEY = os.environ.get("MP_PUBLIC_KEY", "")
+MP_CLIENT_ID = os.environ.get("MP_CLIENT_ID", "")
+MP_CLIENT_SECRET = os.environ.get("MP_CLIENT_SECRET", "")
+MP_REDIRECT_URI = os.environ.get("MP_REDIRECT_URI", "")
+MP_WEBHOOK_URL = os.environ.get("MP_WEBHOOK_URL", "")
+PLATFORM_FEE_PERCENT = float(os.environ.get("PLATFORM_FEE_PERCENT", "2"))
+PREMIUM_PLAN_PRICE_MXN = int(os.environ.get("PREMIUM_PLAN_PRICE_MXN", "69"))
+
+# Email settings (para reset de contraseña)
+EMAIL_BACKEND = os.environ.get(
+  "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+)
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+DEFAULT_FROM_EMAIL = os.environ.get(
+  "DEFAULT_FROM_EMAIL", "TARIFA <noreply@tarifa.app>"
+)

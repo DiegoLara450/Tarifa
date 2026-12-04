@@ -1,0 +1,27 @@
+from django.urls import include, path
+
+from accounts import views as account_views
+from quotes import views as quote_views
+from quotes.views import health, index, quote
+
+urlpatterns = [
+    path("", index),
+    path("api/health", health),
+    path("api/quote", quote),
+    path("api/auth/", include("accounts.urls")),
+    path("api/profile", account_views.profile),
+    path("api/profile/cv", account_views.cv),
+    path("api/jobs/recommendations", account_views.recommendations),
+    path("api/insights/overview", account_views.insights_overview),
+    # Pagos / premium
+    path("api/payments/link", quote_views.create_payment_link),
+    path("api/payments/<str:token>", quote_views.get_payment_link),
+    path("api/premium/subscription", quote_views.create_premium_subscription),
+    path("api/webhooks/mercadopago", quote_views.mercadopago_webhook),
+    # Compatibilidad
+    path("api/quotes/shared/<str:token>", quote_views.get_shared_quote),
+    path("api/quotes/shared", quote_views.shared_quote),
+    path("api/quotes/save", quote_views.save_quote),
+    path("api/quotes/saved", quote_views.list_saved_quotes),
+    path("api/quotes/export", quote_views.export_saved_quotes),
+]

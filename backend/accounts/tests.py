@@ -1,0 +1,429 @@
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+from pathlib import Path
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+
+from accounts.models import CV, OperatingCost
+
+
+class AccountApiTests(TestCase):
+  def setUp(self) -> None:
+    self.media = tempfile.mkdtemp()
+    self.override = override_settings(MEDIA_ROOT=self.media)
+    self.override.enable()
+
+  def tearDown(self) -> None:
+    self.override.disable()
+    shutil.rmtree(self.media, ignore_errors=True)
+
+  def post_json(self, path: str, payload: dict, token: str | None = None):
+    headers = {}
+    if token:
+      headers["HTTP_AUTHORIZATION"] = f"Bearer {token}"
+    return self.client.post(
+      path,
+      data=json.dumps(payload),
+      content_type="application/json",
+      **headers,
+    )
+
+  def register(self, email: str = "diseno@tarifa.mx"):
+    response = self.post_json(
+      "/api/auth/register",
+      {"name": "Ana Diseño", "email": email, "password": "secreto123"},
+    )
+    self.assertEqual(response.status_code, 201, response.content)
+    return response.json()
+
+  def test_register_login_and_session(self) -> None:
+    data = self.register()
+    self.assertTrue(data["token"])
+    self.assertEqual(data["user"]["email"], "diseno@tarifa.mx")
+
+    session = self.client.get(
+      "/api/auth/session",
+      HTTP_AUTHORIZATION=f"Bearer {data['token']}",
+    )
+    self.assertEqual(session.status_code, 200)
+    self.assertTrue(session.json()["authenticated"])
+
+    login = self.post_json(
+      "/api/auth/login",
+      {"email": "diseno@tarifa.mx", "password": "secreto123"},
+    )
+    self.assertEqual(login.status_code, 200)
+    self.assertTrue(login.json()["token"])
+
+  def test_register_rejects_duplicates_and_bad_passwords(self) -> None:
+    self.register()
+    duplicate = self.post_json(
+      "/api/auth/register",
+      {"email": "diseno@tarifa.mx", "password": "secreto123"},
+    )
+    self.assertEqual(duplicate.status_code, 409)
+
+    short = self.post_json(
+      "/api/auth/register",
+      {"email": "otra@tarifa.mx", "password": "123"},
+    )
+    self.assertEqual(short.status_code, 400)
+    self.assertIn("password", short.json()["fields"])
+
+  def test_profile_requires_token_and_updates(self) -> None:
+    unauthorized = self.client.get("/api/profile")
+    self.assertEqual(unauthorized.status_code, 401)
+
+    token = self.register()["token"]
+    update = self.client.put(
+      "/api/profile",
+      data=json.dumps(
+        {
+          "headline": "Diseñadora de marcas",
+          "skills": "branding, editorial, Figma",
+          "portfolioUrl": "mi-portafolio.com",
+          "desiredRoles": ["Diseñadora de marca"],
+          "desiredModality": "remoto",
+          "yearsExperience": 2,
+          "salaryMin": 18000,
+        }
+      ),
+      content_type="application/json",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.assertEqual(update.status_code, 200, update.content)
+    profile = update.json()["profile"]
+    self.assertEqual(profile["skills"], ["branding", "editorial", "Figma"])
+    self.assertEqual(profile["portfolioUrl"], "https://mi-portafolio.com")
+    self.assertEqual(profile["desiredModality"], "remoto")
+
+  def test_cv_upload_and_delete(self) -> None:
+    token = self.register()["token"]
+    upload = SimpleUploadedFile(
+      "cv.txt",
+      "Ana Diseño\nBranding y diseño editorial\nFigma, Illustrator".encode(),
+      content_type="text/plain",
+    )
+    response = self.client.post(
+      "/api/profile/cv",
+      {"file": upload},
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.assertEqual(response.status_code, 201, response.content)
+    payload = response.json()["cv"]
+    self.assertEqual(payload["name"], "cv.txt")
+    self.assertTrue(payload["hasText"])
+    self.assertEqual(CV.objects.count(), 1)
+
+    deleted = self.client.delete(
+      "/api/profile/cv",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.assertEqual(deleted.status_code, 200)
+    self.assertIsNone(deleted.json()["cv"])
+    self.assertEqual(CV.objects.count(), 0)
+
+  def test_recommendations_use_profile(self) -> None:
+    token = self.register()["token"]
+    self.client.put(
+      "/api/profile",
+      data=json.dumps(
+        {
+          "skills": ["branding", "editorial"],
+          "desiredRoles": ["Diseñador de marca"],
+          "desiredLocation": "Guadalajara",
+        }
+      ),
+      content_type="application/json",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    response = self.client.get(
+      "/api/jobs/recommendations",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.assertEqual(response.status_code, 200, response.content)
+    data = response.json()
+    self.assertEqual(data["source"], "rules")
+    self.assertTrue(data["queries"])
+    self.assertIn("links", data["queries"][0])
+    self.assertTrue(
+      any(
+        link["portal"] == "LinkedIn"
+        for link in data["queries"][0]["links"]
+      )
+    )
+
+  def test_recommendations_require_auth(self) -> None:
+    response = self.client.get("/api/jobs/recommendations")
+    self.assertEqual(response.status_code, 401)
+
+  def test_cv_rejects_unknown_extension(self) -> None:
+    token = self.register()["token"]
+    upload = SimpleUploadedFile(
+      "virus.exe", b"MZ", content_type="application/octet-stream"
+    )
+    response = self.client.post(
+      "/api/profile/cv",
+      {"file": upload},
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.assertEqual(response.status_code, 400)
+    self.assertEqual(CV.objects.count(), 0)
+
+  def test_ai_merge_builds_safe_portal_links(self) -> None:
+    from unittest.mock import patch
+
+    from accounts.jobs import recommend
+    from accounts.models import Profile
+
+    token = self.register()["token"]
+    profile = Profile.objects.get(user__email="diseno@tarifa.mx")
+    ai_payload = {
+      "summary": "Perfil con buen potencial para marca.",
+      "profileScore": 82,
+      "strengths": ["Portafolio claro", "Habilidades de marca"],
+      "gaps": ["Falta LinkedIn"],
+      "roleIdeas": [
+        {
+          "title": "Diseñador de marca junior",
+          "why": "Encaja con tu portafolio.",
+          "keywords": ["branding", "identidad"],
+        }
+      ],
+      "queries": [
+        {
+          "title": "Diseñador de marca junior",
+          "keywords": "branding, identidad",
+          "location": "Guadalajara",
+          "modality": "Híbrido",
+        }
+      ],
+      "tips": ["Adapta tu CV a cada vacante."],
+    }
+    with patch("accounts.jobs._call_ai", return_value=ai_payload):
+      result = recommend(profile, None)
+
+    self.assertTrue(token)
+    self.assertEqual(result["source"], "ai")
+    self.assertEqual(result["profileScore"], 82)
+    self.assertEqual(result["queries"][0]["title"], "Diseñador de marca junior")
+    self.assertTrue(
+      all(
+        link["url"].startswith("https://")
+        for link in result["queries"][0]["links"]
+      )
+    )
+
+  def test_profile_research_consent_and_operating_costs(self) -> None:
+    token = self.register()["token"]
+    response = self.client.put(
+      "/api/profile",
+      data=json.dumps(
+        {
+          "researchConsent": True,
+          "operatingCost": {
+            "software": 500,
+            "equipment": 250,
+            "internet": 600,
+            "workspace": 0,
+            "other": 200,
+            "shareAnonymously": True,
+          },
+        }
+      ),
+      content_type="application/json",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.assertEqual(response.status_code, 200, response.content)
+    profile = response.json()["profile"]
+    self.assertTrue(profile["researchConsent"])
+    self.assertTrue(profile["researchConsentAt"])
+    self.assertTrue(profile["researchConsentVersion"])
+    self.assertEqual(profile["operatingCost"]["monthlyTotal"], 1550)
+    self.assertTrue(profile["operatingCost"]["shareAnonymously"])
+    self.assertEqual(OperatingCost.objects.count(), 1)
+
+    revoked = self.client.put(
+      "/api/profile",
+      data=json.dumps(
+        {
+          "researchConsent": False,
+          "operatingCost": {
+            "software": 0,
+            "equipment": 0,
+            "internet": 0,
+            "workspace": 0,
+            "other": 0,
+            "shareAnonymously": False,
+          },
+        }
+      ),
+      content_type="application/json",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.assertEqual(revoked.status_code, 200, revoked.content)
+    profile = revoked.json()["profile"]
+    self.assertFalse(profile["researchConsent"])
+    self.assertEqual(profile["researchConsentVersion"], "")
+    self.assertEqual(profile["operatingCost"]["monthlyTotal"], 0)
+    self.assertEqual(OperatingCost.objects.count(), 0)
+
+  @override_settings(INSIGHTS_TOKEN="test-insights-token")
+  def test_insights_overview_requires_token_and_aggregates(self) -> None:
+    token = self.register()["token"]
+    self.client.put(
+      "/api/profile",
+      data=json.dumps(
+        {
+          "researchConsent": True,
+          "skills": ["branding", "editorial"],
+          "tools": ["Figma"],
+          "operatingCost": {
+            "software": 400,
+            "internet": 500,
+            "shareAnonymously": True,
+          },
+        }
+      ),
+      content_type="application/json",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.client.post(
+      "/api/quote",
+      data=json.dumps(
+        {
+          "projectType": "identidad",
+          "experience": "intermedio",
+          "complexity": "media",
+          "urgency": "normal",
+          "rights": "local",
+          "client": "emprendimiento",
+          "extraRounds": 0,
+          "extras": ["manual"],
+          "invoice": False,
+          "record": True,
+        }
+      ),
+      content_type="application/json",
+    )
+
+    self.assertEqual(self.client.get("/api/insights/overview").status_code, 401)
+    bad = self.client.get(
+      "/api/insights/overview",
+      HTTP_AUTHORIZATION="Bearer nope",
+    )
+    self.assertEqual(bad.status_code, 401)
+
+    response = self.client.get(
+      "/api/insights/overview?days=30",
+      HTTP_AUTHORIZATION="Bearer test-insights-token",
+    )
+    self.assertEqual(response.status_code, 200, response.content)
+    data = response.json()
+    self.assertEqual(data["quotes"]["totalQuotes"], 1)
+    self.assertEqual(data["quotes"]["topProjects"][0]["key"], "identidad")
+    self.assertEqual(data["research"]["consentingProfiles"], 1)
+    self.assertEqual(data["research"]["operatingCosts"]["count"], 1)
+    self.assertIsNone(data["research"]["operatingCosts"]["avgMonthlyTotal"])
+    self.assertIsNone(data["research"]["avgYearsExperience"])
+    self.assertEqual(data["research"]["topSkills"], [])
+    self.assertEqual(data["research"]["topTools"], [])
+
+  @override_settings(INSIGHTS_TOKEN="")
+  def test_insights_requires_configuration(self) -> None:
+    response = self.client.get("/api/insights/overview")
+    self.assertEqual(response.status_code, 503)
+
+  def test_research_export_redacts_personal_data(self) -> None:
+    token = self.register()["token"]
+    self.client.put(
+      "/api/profile",
+      data=json.dumps(
+        {
+          "displayName": "Ana Diseño",
+          "researchConsent": True,
+          "skills": ["branding", "editorial"],
+          "tools": ["Figma"],
+          "desiredRoles": ["Diseñadora editorial"],
+          "operatingCost": {
+            "software": 400,
+            "internet": 500,
+            "shareAnonymously": True,
+          },
+        }
+      ),
+      content_type="application/json",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    upload = SimpleUploadedFile(
+      "cv.txt",
+      (
+        "Ana Diseño\n"
+        "ana@example.com\n"
+        "555 123 4567\n"
+        "https://ana.example.com\n"
+        "Branding y diseño editorial\n"
+      ).encode(),
+      content_type="text/plain",
+    )
+    self.client.post(
+      "/api/profile/cv",
+      {"file": upload},
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+
+    output = Path(self.media) / "research.jsonl"
+    call_command(
+      "export_research_dataset",
+      output=str(output),
+      include_cv=True,
+    )
+    rows = [
+      json.loads(line)
+      for line in output.read_text(encoding="utf-8").splitlines()
+      if line.strip()
+    ]
+    self.assertEqual(len(rows), 1)
+    row = rows[0]
+    self.assertEqual(row["skills"], ["branding", "editorial"])
+    self.assertEqual(row["operatingCost"]["monthlyTotal"], 900)
+    self.assertNotIn("Ana Diseño", json.dumps(row, ensure_ascii=False))
+    self.assertNotIn("ana@example.com", row["cvText"])
+    self.assertIn("[CORREO]", row["cvText"])
+    self.assertNotIn("https://ana.example.com", row["cvText"])
+    self.assertNotIn("555 123 4567", row["cvText"])
+
+  def test_research_export_excludes_profiles_without_consent(self) -> None:
+    token = self.register()["token"]
+    self.client.put(
+      "/api/profile",
+      data=json.dumps(
+        {
+          "skills": ["branding"],
+          "operatingCost": {
+            "software": 400,
+            "internet": 500,
+            "shareAnonymously": False,
+          },
+        }
+      ),
+      content_type="application/json",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    output = Path(self.media) / "research.jsonl"
+    call_command(
+      "export_research_dataset",
+      output=str(output),
+      include_cv=True,
+    )
+    rows = [
+      json.loads(line)
+      for line in output.read_text(encoding="utf-8").splitlines()
+      if line.strip()
+    ]
+    self.assertEqual(rows, [])
