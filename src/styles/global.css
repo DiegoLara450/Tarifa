@@ -1722,6 +1722,22 @@ input:focus,
   transform: translateY(0);
 }
 
+.panel-result .ghost-btn {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: none;
+}
+
+.panel-result .ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.panel-result .ghost-btn:focus-visible {
+  box-shadow: 0 0 0 4px rgba(123, 214, 240, 0.28);
+}
+
 /* ---------- Share Buttons ---------- */
 
 .share-btn {
