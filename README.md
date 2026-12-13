@@ -217,6 +217,11 @@ puede tardar en despertar.
   `PUBLIC_SITE_URL=https://tu-sitio.netlify.app`.
 4. Deploy. Si cambias la URL del backend o del frontend, vuelve a desplegar.
 
+Si Netlify compila sin `PUBLIC_API_URL`, el frontend usa
+`https://tarifa-api.onrender.com` como respaldo en producción para no apuntar a
+`localhost` (en un teléfono, `localhost` es el propio teléfono y Safari muestra
+«Load failed»).
+
 ## Precios
 
 Las tarifas están en MXN y son una referencia para Guadalajara, 2026. No son una

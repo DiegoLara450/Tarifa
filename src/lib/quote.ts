@@ -1,3 +1,5 @@
+import { API_URL as BASE_URL } from "./api";
+
 export interface QuoteInput {
   projectType: string;
   experience: string;
@@ -66,23 +68,29 @@ export interface QuoteResult {
   labels: QuoteLabels;
 }
 
-const BASE_URL = (
-  import.meta.env.PUBLIC_API_URL || "http://localhost:8000"
-).replace(/\/+$/, "");
-
 export async function requestQuote(
   input: QuoteRequest,
   signal?: AbortSignal,
 ): Promise<QuoteResult> {
-  const response = await fetch(`${BASE_URL}/api/quote`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify(input),
-    signal,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${BASE_URL}/api/quote`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(input),
+      signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw error;
+    }
+    throw new Error(
+      "No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo.",
+    );
+  }
 
   if (!response.ok) {
     let message = "No pudimos calcular la cotización.";

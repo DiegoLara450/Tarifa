@@ -227,9 +227,9 @@ const { token } = Astro.props.params;
 
   <script>
    import { money, factor, MXN_PER_USD, type Currency } from "../../lib/quote";
+   import { API_URL } from "../../lib/api";
    import { jsPDF } from "jspdf";
 
-   const API_URL = import.meta.env.PUBLIC_API_URL || "http://localhost:8000";
    const token = "{token}";
 
    const card = document.querySelector<HTMLElement>("#result-card")!;

@@ -791,6 +791,8 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    const id = ++sequence;
    controller?.abort();
    controller = new AbortController();
+   const activeController = controller;
+   const timeout = window.setTimeout(() => activeController.abort(), 45000);
    const input = readInput();
    setBusy(true);
    setStatus(hasResult ? "Actualizando…" : "Calculando…");
@@ -798,7 +800,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    try {
    const result = await requestQuote(
     record ? { ...input, record: true } : input,
-    controller.signal,
+    activeController.signal,
    );
    if (id !== sequence) return;
    render(result);
@@ -824,6 +826,9 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    } catch (error) {
    if (id !== sequence) return;
    if (error instanceof DOMException && error.name === "AbortError") {
+    showError(
+     "El servidor tardó demasiado en responder. Revisa tu conexión e intenta de nuevo.",
+    );
     return;
    }
    showError(
@@ -832,6 +837,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     : "Ocurrió un error inesperado. Intenta de nuevo.",
    );
    } finally {
+   window.clearTimeout(timeout);
    if (id === sequence) setBusy(false);
    }
   }

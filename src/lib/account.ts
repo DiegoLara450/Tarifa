@@ -1,3 +1,5 @@
+import { API_URL as BASE_URL } from "./api";
+
 export interface CvInfo {
   name: string;
   size: number;
@@ -96,10 +98,6 @@ export class ApiError extends Error {
     this.fields = fields;
   }
 }
-
-const BASE_URL = (
-  import.meta.env.PUBLIC_API_URL || "http://localhost:8000"
-).replace(/\/+$/, "");
 
 const TOKEN_KEY = "tarifa-token";
 

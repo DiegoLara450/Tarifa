@@ -1,4 +1,5 @@
 import type { QuoteInput } from "./quote";
+import { API_URL as BASE_URL } from "./api";
 
 export interface LegalSource {
   title: string;
@@ -15,10 +16,6 @@ export interface LegalReview {
   provider?: string;
   cached?: boolean;
 }
-
-const BASE_URL = (
-  import.meta.env.PUBLIC_API_URL || "http://localhost:8000"
-).replace(/\/+$/, "");
 
 /**
  * Pide una revisión legal orientativa con fuentes públicas.
