@@ -118,6 +118,32 @@ else:
 # Analítica anónima de cotizaciones. Se apaga con QUOTE_ANALYTICS_ENABLED=false.
 QUOTE_ANALYTICS_ENABLED = env_bool("QUOTE_ANALYTICS_ENABLED", True)
 
+# Agente Strands (chat de la página principal). Si STRANDS_API_KEY está vacío,
+# se usa JOBS_AI_API_KEY / OPENAI_API_KEY; sin ninguna clave responde 503.
+STRANDS_ENABLED = env_bool("STRANDS_ENABLED", True)
+STRANDS_API_KEY = os.environ.get("STRANDS_API_KEY", "")
+STRANDS_BASE_URL = os.environ.get("STRANDS_BASE_URL", "https://api.openai.com/v1")
+STRANDS_MODEL = os.environ.get("STRANDS_MODEL", "gpt-4o-mini")
+AGENT_RATE_LIMIT_PER_MINUTE = int(os.environ.get("AGENT_RATE_LIMIT_PER_MINUTE", "10"))
+AGENT_RATE_LIMIT_PER_DAY = int(os.environ.get("AGENT_RATE_LIMIT_PER_DAY", "100"))
+
+# Revisión legal orientativa en el PDF. Necesita un proveedor de búsqueda
+# (Tavily o Brave). Sin clave, la sección simplemente no aparece.
+LEGAL_REVIEW_ENABLED = env_bool("LEGAL_REVIEW_ENABLED", True)
+LEGAL_SEARCH_PROVIDER = os.environ.get("LEGAL_SEARCH_PROVIDER", "")
+TAVILY_API_KEY = os.environ.get("TAVILY_API_KEY", "")
+BRAVE_SEARCH_API_KEY = os.environ.get("BRAVE_SEARCH_API_KEY", "")
+LEGAL_LLM_API_KEY = os.environ.get("LEGAL_LLM_API_KEY", "")
+LEGAL_LLM_BASE_URL = os.environ.get("LEGAL_LLM_BASE_URL", "")
+LEGAL_LLM_MODEL = os.environ.get("LEGAL_LLM_MODEL", "")
+LEGAL_RATE_LIMIT_PER_MINUTE = int(
+  os.environ.get("LEGAL_RATE_LIMIT_PER_MINUTE", "6")
+)
+LEGAL_RATE_LIMIT_PER_DAY = int(os.environ.get("LEGAL_RATE_LIMIT_PER_DAY", "40"))
+LEGAL_REVIEW_CACHE_SECONDS = int(
+  os.environ.get("LEGAL_REVIEW_CACHE_SECONDS", str(60 * 60 * 12))
+)
+
 # Versión del consentimiento de investigación. Súbela cuando cambie el texto.
 RESEARCH_CONSENT_VERSION = os.environ.get("RESEARCH_CONSENT_VERSION", "2026-12")
 

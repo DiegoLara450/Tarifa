@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import QuoteForm from "../components/QuoteForm.astro";
 import ResultPanel from "../components/ResultPanel.astro";
+import AgentPanel from "../components/AgentPanel.astro";
 
 const siteUrl = (import.meta.env.PUBLIC_SITE_URL || "").replace(/\/+$/, "");
 const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
@@ -210,12 +211,14 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    <QuoteForm />
   </div>
 
-  <div class="panel panel-result">
-   <ResultPanel />
-  </div>
-  </section>
+   <div class="panel panel-result">
+    <ResultPanel />
+   </div>
+   </section>
 
-  <p class="disclaimer">
+   <AgentPanel />
+
+   <p class="disclaimer">
   Los precios son una referencia. Ajusta
   según tu portafolio, tu experiencia y lo que acuerdes por escrito con tu
   cliente.
@@ -242,6 +245,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   type QuoteInput,
   type QuoteResult,
   } from "../lib/quote";
+  import { requestLegalReview, type LegalReview } from "../lib/legal";
   import { jsPDF } from "jspdf";
 
   const form = document.querySelector<HTMLFormElement>("#quote-form");
@@ -351,6 +355,22 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   const printDeposit =
    document.querySelector<HTMLElement>("#print-deposit");
 
+  const legalEl = document.querySelector<HTMLElement>("#legal-review");
+  const legalStatusEl =
+   document.querySelector<HTMLElement>("#legal-review-status");
+  const legalPillEl =
+   document.querySelector<HTMLElement>("#legal-review-pill");
+  const legalSummaryEl =
+   document.querySelector<HTMLElement>("#legal-review-summary");
+  const legalPointsEl =
+   document.querySelector<HTMLUListElement>("#legal-review-points");
+  const legalSourcesWrap =
+   document.querySelector<HTMLElement>("#legal-review-sources-wrap");
+  const legalSourcesEl =
+   document.querySelector<HTMLUListElement>("#legal-review-sources");
+  const legalDisclaimerEl =
+   document.querySelector<HTMLElement>("#legal-review-disclaimer");
+
   const logoInput =
    document.querySelector<HTMLInputElement>("#logo-file");
   const logoDrop = document.querySelector<HTMLElement>("#logo-drop");
@@ -377,6 +397,9 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   let timer: number | undefined;
   let currency: Currency = "MXN";
   let tier: PriceTier = "recomendada";
+  let latestLegal: LegalReview | null = null;
+  let legalController: AbortController | null = null;
+  let legalSequence = 0;
 
   const TIER_NAMES: Record<PriceTier, string> = {
    baja: "Opción baja",
@@ -662,20 +685,129 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    setStatus(message, true);
   }
 
+  function resetLegalReview() {
+   latestLegal = null;
+   legalController?.abort();
+   legalController = null;
+   legalSequence += 1;
+   if (legalEl) {
+   legalEl.hidden = true;
+   legalEl.dataset.state = "";
+   }
+   if (legalStatusEl) legalStatusEl.textContent = "";
+   if (legalPillEl) legalPillEl.textContent = "Fuentes públicas";
+   if (legalSummaryEl) legalSummaryEl.textContent = "";
+   if (legalPointsEl) legalPointsEl.replaceChildren();
+   if (legalSourcesEl) legalSourcesEl.replaceChildren();
+   if (legalSourcesWrap) legalSourcesWrap.hidden = true;
+   if (legalDisclaimerEl) legalDisclaimerEl.textContent = "";
+  }
+
+  function renderLegalReview(review: LegalReview) {
+   latestLegal = review;
+   if (!legalEl) return;
+   legalEl.hidden = false;
+   legalEl.dataset.state = "ready";
+   if (legalPillEl) {
+   legalPillEl.textContent = review.cached
+    ? "Fuentes públicas · en caché"
+    : "Fuentes públicas";
+   }
+   if (legalStatusEl) legalStatusEl.textContent = "";
+   if (legalSummaryEl) legalSummaryEl.textContent = review.summary || "";
+   if (legalPointsEl) {
+   legalPointsEl.replaceChildren();
+   for (const point of review.points) {
+    const item = document.createElement("li");
+    item.textContent = point;
+    legalPointsEl.append(item);
+   }
+   }
+   if (legalSourcesWrap && legalSourcesEl) {
+   legalSourcesEl.replaceChildren();
+   for (const source of review.sources) {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.textContent = source.title || source.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    item.append(link);
+    legalSourcesEl.append(item);
+   }
+   legalSourcesWrap.hidden = review.sources.length === 0;
+   }
+   if (legalDisclaimerEl) {
+   legalDisclaimerEl.textContent =
+    review.disclaimer ||
+    "Contexto legal orientativo. No es asesoría jurídica.";
+   }
+  }
+
+  async function loadLegalReview(
+   input: QuoteInput,
+   options: { showLoading?: boolean; timeoutMs?: number } = {},
+  ): Promise<LegalReview | null> {
+   const { showLoading = true, timeoutMs = 30000 } = options;
+   const id = ++legalSequence;
+   legalController?.abort();
+   const controller = new AbortController();
+   legalController = controller;
+
+   if (showLoading && legalEl) {
+   legalEl.hidden = false;
+   legalEl.dataset.state = "loading";
+   if (legalPillEl) legalPillEl.textContent = "Revisando…";
+   if (legalStatusEl) {
+    legalStatusEl.textContent =
+    "Revisando el contexto legal del proyecto con fuentes públicas…";
+   }
+   if (legalSummaryEl) legalSummaryEl.textContent = "";
+   if (legalPointsEl) legalPointsEl.replaceChildren();
+   if (legalSourcesWrap) legalSourcesWrap.hidden = true;
+   if (legalDisclaimerEl) legalDisclaimerEl.textContent = "";
+   }
+
+   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+   try {
+   const review = await requestLegalReview(input, controller.signal);
+   if (id !== legalSequence) return null;
+   if (review) {
+    renderLegalReview(review);
+    return review;
+   }
+   resetLegalReview();
+   return null;
+   } catch {
+   if (id === legalSequence) resetLegalReview();
+   return null;
+   } finally {
+   window.clearTimeout(timeout);
+   if (legalController === controller) legalController = null;
+   }
+  }
+
   async function run(focusResult = false, record = false) {
    const id = ++sequence;
    controller?.abort();
    controller = new AbortController();
+   const input = readInput();
    setBusy(true);
    setStatus(hasResult ? "Actualizando…" : "Calculando…");
 
    try {
    const result = await requestQuote(
-    record ? { ...readInput(), record: true } : readInput(),
+    record ? { ...input, record: true } : input,
     controller.signal,
    );
    if (id !== sequence) return;
    render(result);
+
+   if (record) {
+    void loadLegalReview(input);
+   } else if (latestLegal || legalEl?.dataset.state === "loading") {
+    resetLegalReview();
+   }
 
    if (
     focusResult &&
@@ -801,7 +933,12 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
 
    const result = latest;
    const option = result.options[tier] ?? result.options.recomendada;
-   const pay = await createPaymentLink(option.total);
+   const [pay, legal] = await Promise.all([
+   createPaymentLink(option.total),
+   latestLegal
+    ? Promise.resolve(latestLegal)
+    : loadLegalReview(readInput(), { showLoading: false, timeoutMs: 12000 }),
+   ]);
    const payUrl = pay?.payUrl || "";
    const qr = payUrl ? await qrDataUrl(payUrl) : null;
    const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
@@ -1056,6 +1193,174 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    margin,
    y,
    );
+
+   const addLegalPage = (review: LegalReview) => {
+   const pageHeight = 297;
+   const legalInk: [number, number, number] = [24, 24, 27];
+   const legalMuted: [number, number, number] = [113, 113, 122];
+   const legalSoft: [number, number, number] = [245, 247, 249];
+   const legalHairline: [number, number, number] = [228, 228, 231];
+   const legalAccent: [number, number, number] = [0, 98, 139];
+
+   const setLegalColor = (
+    color: [number, number, number],
+    fill = false,
+   ) => {
+    if (fill) doc.setFillColor(color[0], color[1], color[2]);
+    else doc.setTextColor(color[0], color[1], color[2]);
+   };
+
+   doc.addPage();
+   doc.setFillColor(legalAccent[0], legalAccent[1], legalAccent[2]);
+   doc.rect(0, 0, pageWidth, 3.2, "F");
+
+   let py = margin;
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(8);
+   setLegalColor(legalMuted);
+   if ((doc as any).setCharSpace) (doc as any).setCharSpace(0.35);
+   doc.text("CONTEXTO LEGAL ORIENTATIVO", margin, py + 2.5);
+   if ((doc as any).setCharSpace) (doc as any).setCharSpace(0);
+
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(20);
+   setLegalColor(legalInk);
+   doc.text("Antes de firmar", margin, py + 9.5);
+
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(8.5);
+   setLegalColor(legalMuted);
+   const legalDate = new Intl.DateTimeFormat("es-MX", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+   }).format(new Date());
+   doc.text(
+    `Revisión para ${result.labels.projectType} · ${legalDate}`,
+    margin,
+    py + 14.5,
+   );
+
+   py += 23;
+   doc.setDrawColor(legalHairline[0], legalHairline[1], legalHairline[2]);
+   doc.setLineWidth(0.25);
+   doc.line(margin, py, pageWidth - margin, py);
+   py += 7;
+
+   const ensureSpace = (needed: number) => {
+    if (py + needed > pageHeight - margin) {
+    doc.addPage();
+    py = margin;
+    }
+   };
+
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(10.5);
+   setLegalColor(legalInk);
+   doc.text("Resumen", margin, py);
+   py += 5.5;
+
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(9.3);
+   setLegalColor(legalInk);
+   const summaryLines = doc.splitTextToSize(
+    review.summary || "",
+    contentWidth,
+   );
+   for (const line of summaryLines) {
+    ensureSpace(5.4);
+    doc.text(line, margin, py);
+    py += 5.1;
+   }
+   py += 4;
+
+   ensureSpace(10);
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(10.5);
+   setLegalColor(legalInk);
+   doc.text("Puntos clave", margin, py);
+   py += 5.5;
+
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(9.1);
+   for (const point of review.points) {
+    const lines = doc.splitTextToSize(point, contentWidth - 6);
+    ensureSpace(lines.length * 4.8 + 3);
+    doc.setFillColor(legalAccent[0], legalAccent[1], legalAccent[2]);
+    doc.circle(margin + 1.4, py - 1.1, 0.9, "F");
+    for (const line of lines) {
+    doc.setTextColor(legalInk[0], legalInk[1], legalInk[2]);
+    doc.text(line, margin + 5, py);
+    py += 4.8;
+    }
+    py += 1.8;
+   }
+
+   if (review.sources.length > 0) {
+    ensureSpace(12);
+    py += 2;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10.5);
+    setLegalColor(legalInk);
+    doc.text("Fuentes consultadas", margin, py);
+    py += 5.5;
+
+    doc.setFont("helvetica", "normal");
+    for (const source of review.sources) {
+    const title = source.title || source.url;
+    const titleLines = doc.splitTextToSize(title, contentWidth);
+    ensureSpace(titleLines.length * 4.4 + 5);
+    doc.setFontSize(8.4);
+    doc.setTextColor(legalAccent[0], legalAccent[1], legalAccent[2]);
+    doc.textWithLink(titleLines[0], margin, py, { url: source.url });
+    for (let index = 1; index < titleLines.length; index += 1) {
+     py += 4.4;
+     doc.textWithLink(titleLines[index], margin, py, {
+      url: source.url,
+     });
+    }
+    py += 4.2;
+    doc.setFontSize(7.2);
+    doc.setTextColor(legalMuted[0], legalMuted[1], legalMuted[2]);
+    const urlLines = doc.splitTextToSize(source.url, contentWidth);
+    for (const line of urlLines) {
+     doc.text(line, margin, py);
+     py += 3.6;
+    }
+    py += 2.2;
+    }
+   }
+
+   ensureSpace(26);
+   py += 4;
+   doc.setFillColor(legalSoft[0], legalSoft[1], legalSoft[2]);
+   doc.setDrawColor(legalHairline[0], legalHairline[1], legalHairline[2]);
+   doc.roundedRect(margin, py, contentWidth, 18, 2.5, 2.5, "FD");
+   doc.setFont("helvetica", "bold");
+   doc.setFontSize(8.6);
+   setLegalColor(legalMuted);
+   doc.text("Aviso importante", margin + 4, py + 5.5);
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(7.8);
+   const disclaimerLines = doc.splitTextToSize(
+    review.disclaimer ||
+    "Contexto legal orientativo. No es asesoría jurídica.",
+    contentWidth - 8,
+   );
+   doc.text(disclaimerLines, margin + 4, py + 9.8);
+   };
+
+   if (legal) {
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(7.4);
+   setColor(muted);
+   doc.text(
+    "Incluye una revisión de contexto legal orientativo en la página siguiente.",
+    margin,
+    y + 4.6,
+   );
+   addLegalPage(legal);
+   }
 
    doc.save("cotizacion-de-diseno.pdf");
   }

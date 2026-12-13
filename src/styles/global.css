@@ -1218,6 +1218,168 @@ input:focus,
   text-decoration-color: currentColor;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Agent ---------- */
+
+.panel-agent {
+  margin-top: 2rem;
+  padding: clamp(1.5rem, 3vw, 2.4rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+  animation: rise-in 0.8s var(--ease-out) 0.26s both;
+}
+
+.panel-agent .panel-head {
+  margin-bottom: 1.25rem;
+}
+
+.agent-messages {
+  display: grid;
+  gap: 0.75rem;
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--fill);
+  scroll-behavior: smooth;
+}
+
+.agent-message {
+  max-width: min(85%, 34rem);
+  padding: 0.8rem 1rem;
+  border-radius: 16px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.agent-message p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.agent-message__label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.agent-message--assistant {
+  justify-self: start;
+  border: 1px solid var(--line);
+  border-bottom-left-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.agent-message--user {
+  justify-self: end;
+  border-bottom-right-radius: 6px;
+  background-image: linear-gradient(180deg, #0d88ad 0%, #00628b 100%);
+  color: #fff;
+}
+
+.agent-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.agent-suggestion {
+  appearance: none;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 980px;
+  background: var(--tag-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.agent-suggestion:hover {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.agent-form {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1.25rem;
+}
+
+.agent-form textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.agent-form textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: transparent;
+}
+
+.agent-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.agent-status {
+  min-height: 1.15rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.agent-submit {
+  width: auto;
+  min-width: 11rem;
+}
+
+@media (max-width: 640px) {
+  .agent-message {
+    max-width: 92%;
+  }
+
+  .agent-submit {
+    width: 100%;
+  }
+}
+
 /* ---------- Result ---------- */
 
 .panel-result {
@@ -1682,6 +1844,174 @@ input:focus,
   color: rgba(255, 255, 255, 0.62);
   font-size: 0.82rem;
   line-height: 1.45;
+}
+
+/* Revisión legal orientativa */
+
+.legal-review {
+  margin-top: 1.25rem;
+  padding: 1.05rem 1.1rem;
+  border: 1px solid rgba(123, 214, 240, 0.26);
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      155deg,
+      rgba(0, 98, 139, 0.28),
+      rgba(44, 166, 204, 0.1) 62%,
+      rgba(255, 255, 255, 0.03)
+    );
+}
+
+.legal-review-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.legal-review-eyebrow {
+  display: block;
+  color: rgba(159, 227, 247, 0.9);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.legal-review h3 {
+  margin: 0.15rem 0 0;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.legal-review-pill {
+  flex: none;
+  padding: 0.24rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 980px;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 0.64rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.legal-review-status {
+  margin: 0.65rem 0 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.legal-review[data-state="loading"] .legal-review-status::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: #7bd6f0;
+  box-shadow: 0 0 10px rgba(123, 214, 240, 0.9);
+  animation: legal-blink 1.1s ease-in-out infinite;
+}
+
+@keyframes legal-blink {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.legal-review-summary {
+  margin: 0.7rem 0 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.legal-review-summary:empty,
+.legal-review-status:empty {
+  display: none;
+}
+
+.legal-review-points {
+  display: grid;
+  gap: 0.42rem;
+  margin: 0.8rem 0 0;
+  padding-left: 1.05rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.legal-review-points li::marker {
+  color: #7bd6f0;
+}
+
+.legal-review-sources-wrap {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.legal-review-sources-title {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.legal-review-sources {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.legal-review-sources a {
+  color: #9fe3f7;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  text-decoration-color: rgba(159, 227, 247, 0.45);
+  overflow-wrap: anywhere;
+}
+
+.legal-review-sources a:hover {
+  color: #fff;
+  text-decoration-color: currentColor;
+}
+
+.legal-review-disclaimer {
+  margin: 0.85rem 0 0;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.form-note--legal {
+  padding-top: 0.1rem;
+}
+
+@media (max-width: 640px) {
+  .legal-review-head {
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .legal-review-pill {
+    align-self: flex-start;
+  }
 }
 
 .result-actions {

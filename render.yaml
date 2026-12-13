@@ -30,6 +30,38 @@ services:
         sync: false
       - key: JOBS_AI_MODEL
         value: gpt-4o-mini
+      - key: STRANDS_ENABLED
+        value: "true"
+      - key: STRANDS_API_KEY
+        sync: false
+      - key: STRANDS_BASE_URL
+        sync: false
+      - key: STRANDS_MODEL
+        value: gpt-4o-mini
+      - key: AGENT_RATE_LIMIT_PER_MINUTE
+        value: "10"
+      - key: AGENT_RATE_LIMIT_PER_DAY
+        value: "100"
+      - key: LEGAL_REVIEW_ENABLED
+        value: "true"
+      - key: LEGAL_SEARCH_PROVIDER
+        value: tavily
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: BRAVE_SEARCH_API_KEY
+        sync: false
+      - key: LEGAL_LLM_API_KEY
+        sync: false
+      - key: LEGAL_LLM_BASE_URL
+        value: https://api.openai.com/v1
+      - key: LEGAL_LLM_MODEL
+        value: gpt-4o-mini
+      - key: LEGAL_RATE_LIMIT_PER_MINUTE
+        value: "6"
+      - key: LEGAL_RATE_LIMIT_PER_DAY
+        value: "40"
+      - key: LEGAL_REVIEW_CACHE_SECONDS
+        value: "43200"
       - key: QUOTE_ANALYTICS_ENABLED
         value: "true"
       - key: RESEARCH_CONSENT_VERSION

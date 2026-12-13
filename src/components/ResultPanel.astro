@@ -130,6 +130,29 @@ const stats = [
       <ul id="result-notes"></ul>
     </div>
 
+    <section
+      class="legal-review"
+      id="legal-review"
+      aria-labelledby="legal-review-title"
+      hidden
+    >
+      <div class="legal-review-head">
+        <div>
+          <span class="legal-review-eyebrow">Revisión automática</span>
+          <h3 id="legal-review-title">Contexto legal orientativo</h3>
+        </div>
+        <span class="legal-review-pill" id="legal-review-pill">Fuentes públicas</span>
+      </div>
+      <p class="legal-review-status" id="legal-review-status" role="status"></p>
+      <p class="legal-review-summary" id="legal-review-summary"></p>
+      <ul class="legal-review-points" id="legal-review-points"></ul>
+      <div class="legal-review-sources-wrap" id="legal-review-sources-wrap" hidden>
+        <p class="legal-review-sources-title">Fuentes consultadas</p>
+        <ul class="legal-review-sources" id="legal-review-sources"></ul>
+      </div>
+      <p class="legal-review-disclaimer" id="legal-review-disclaimer"></p>
+    </section>
+
     <div class="result-actions">
       <button class="ghost-btn" type="button" id="print-quote" aria-label="Descargar PDF">
         Descargar PDF

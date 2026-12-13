@@ -7,11 +7,13 @@ import io
 import json
 import logging
 import secrets
+import time
 from typing import Any
 
 import requests
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.db import models
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils import timezone
@@ -74,6 +76,8 @@ def index(request: HttpRequest) -> JsonResponse:
       "endpoints": {
         "health": "/api/health",
         "quote": "POST /api/quote",
+        "agent": "POST /api/quotes/agent",
+        "legal": "POST /api/quotes/legal",
       },
     }
   )
@@ -110,6 +114,261 @@ def quote(request: HttpRequest) -> JsonResponse:
       logger.exception("No se pudo registrar la cotización anónima.")
 
   return JsonResponse(result)
+
+
+AGENT_MESSAGE_MAX_LENGTH = 1200
+AGENT_HISTORY_MAX_ENTRIES = 8
+AGENT_HISTORY_ENTRY_MAX_LENGTH = 2000
+
+
+def _agent_client_key(request: HttpRequest) -> str:
+  forwarded = request.headers.get("X-Forwarded-For", "")
+  ip = forwarded.split(",")[0].strip() if forwarded else ""
+  if not ip:
+    ip = request.META.get("REMOTE_ADDR", "unknown")
+  return hashlib.sha256(ip.encode("utf-8")).hexdigest()[:16]
+
+
+def _agent_rate_limited(request: HttpRequest) -> bool:
+  per_minute = int(getattr(settings, "AGENT_RATE_LIMIT_PER_MINUTE", 10) or 0)
+  per_day = int(getattr(settings, "AGENT_RATE_LIMIT_PER_DAY", 100) or 0)
+  if per_minute <= 0 and per_day <= 0:
+    return False
+  client_key = _agent_client_key(request)
+  limited = False
+  if per_minute > 0:
+    key = f"agent-rate:min:{client_key}:{int(time.time() // 60)}"
+    count = cache.get(key, 0) + 1
+    cache.set(key, count, timeout=120)
+    limited = limited or count > per_minute
+  if per_day > 0:
+    key = f"agent-rate:day:{client_key}:{timezone.now().strftime('%Y%m%d')}"
+    count = cache.get(key, 0) + 1
+    cache.set(key, count, timeout=60 * 60 * 24)
+    limited = limited or count > per_day
+  return limited
+
+
+def _legal_rate_limited(request: HttpRequest) -> bool:
+  per_minute = int(getattr(settings, "LEGAL_RATE_LIMIT_PER_MINUTE", 6) or 0)
+  per_day = int(getattr(settings, "LEGAL_RATE_LIMIT_PER_DAY", 40) or 0)
+  if per_minute <= 0 and per_day <= 0:
+    return False
+  client_key = _agent_client_key(request)
+  limited = False
+  if per_minute > 0:
+    key = f"legal-rate:min:{client_key}:{int(time.time() // 60)}"
+    count = cache.get(key, 0) + 1
+    cache.set(key, count, timeout=120)
+    limited = limited or count > per_minute
+  if per_day > 0:
+    key = f"legal-rate:day:{client_key}:{timezone.now().strftime('%Y%m%d')}"
+    count = cache.get(key, 0) + 1
+    cache.set(key, count, timeout=60 * 60 * 24)
+    limited = limited or count > per_day
+  return limited
+
+
+def _validate_agent_payload(
+  payload: Any,
+) -> tuple[str, list[dict[str, str]], dict[str, str]]:
+  fields: dict[str, str] = {}
+  message = ""
+  history: list[dict[str, str]] = []
+  if not isinstance(payload, dict):
+    return "", [], {"_": "El cuerpo debe ser un objeto JSON."}
+
+  raw_message = payload.get("message")
+  if not isinstance(raw_message, str) or not raw_message.strip():
+    fields["message"] = "Escribe una pregunta."
+  elif len(raw_message.strip()) > AGENT_MESSAGE_MAX_LENGTH:
+    fields["message"] = (
+      f"Tu mensaje supera los {AGENT_MESSAGE_MAX_LENGTH} caracteres."
+    )
+  else:
+    message = raw_message.strip()
+
+  raw_history = payload.get("history", [])
+  if raw_history is None:
+    raw_history = []
+  if not isinstance(raw_history, list):
+    fields["history"] = "El historial debe ser una lista."
+  elif len(raw_history) > AGENT_HISTORY_MAX_ENTRIES:
+    fields["history"] = (
+      f"El historial supera los {AGENT_HISTORY_MAX_ENTRIES} mensajes."
+    )
+  else:
+    for item in raw_history:
+      content = item.get("content") if isinstance(item, dict) else None
+      role = item.get("role") if isinstance(item, dict) else None
+      if role not in {"user", "assistant"} or not isinstance(content, str) or not content.strip():
+        fields["history"] = "Cada mensaje necesita role (user o assistant) y content."
+        history = []
+        break
+      if len(content.strip()) > AGENT_HISTORY_ENTRY_MAX_LENGTH:
+        fields["history"] = "Un mensaje del historial es demasiado largo."
+        history = []
+        break
+      history.append({"role": role, "content": content.strip()})
+
+  return message, history, fields
+
+
+@csrf_exempt
+@require_POST
+def quote_agent_chat(request: HttpRequest) -> JsonResponse:
+  if request.content_type != "application/json":
+    return JsonResponse({"error": "Envía el cuerpo como application/json."}, status=415)
+
+  payload, error = _json_payload(request)
+  if error:
+    return error
+
+  message, history, fields = _validate_agent_payload(payload)
+  if fields:
+    return JsonResponse({"error": "Revisa los campos marcados.", "fields": fields}, status=400)
+
+  try:
+    from .agent import (
+      AgentNotConfigured,
+      AgentUnavailable,
+      run_quote_agent,
+      sanitize_agent_context,
+    )
+  except ImportError:
+    logger.exception("Strands no está disponible en el servidor.")
+    return JsonResponse(
+      {"error": "El asistente no está disponible en este servidor."}, status=503
+    )
+
+  context = sanitize_agent_context(payload.get("context") if isinstance(payload, dict) else None)
+
+  if _agent_rate_limited(request):
+    response = JsonResponse(
+      {
+        "error": "Has alcanzado el límite del asistente por ahora. "
+        "Intenta de nuevo en un rato."
+      },
+      status=429,
+    )
+    response["Retry-After"] = "60"
+    return response
+
+  try:
+    answer, model_id = run_quote_agent(message, history, context)
+  except AgentNotConfigured:
+    return JsonResponse(
+      {"error": "El asistente todavía no está configurado en este servidor."},
+      status=503,
+    )
+  except AgentUnavailable:
+    logger.warning("El agente Strands no pudo completar la solicitud.")
+    return JsonResponse(
+      {"error": "El asistente no pudo responder ahora. Intenta de nuevo."},
+      status=502,
+    )
+  except Exception:
+    logger.exception("Error inesperado del agente Strands.")
+    return JsonResponse(
+      {"error": "El asistente no pudo responder ahora. Intenta de nuevo."},
+      status=502,
+    )
+
+  return JsonResponse({"answer": answer, "provider": "strands", "model": model_id})
+
+
+@csrf_exempt
+@require_POST
+def legal_review(request: HttpRequest) -> JsonResponse:
+  """Revisión legal orientativa a partir del brief, sin datos personales."""
+  if request.content_type != "application/json":
+    return JsonResponse({"error": "Envía el cuerpo como application/json."}, status=415)
+
+  payload, error = _json_payload(request)
+  if error:
+    return error
+
+  try:
+    from .legal import (
+      LEGAL_DISCLAIMER,
+      LegalReviewUnavailable,
+      build_legal_review_cached,
+      legal_review_is_configured,
+      sanitize_legal_context,
+    )
+  except ImportError:
+    logger.exception("El módulo de revisión legal no está disponible.")
+    return JsonResponse(
+      {
+        "available": False,
+        "error": "La revisión legal no está disponible en este servidor.",
+        "disclaimer": "",
+      },
+      status=503,
+    )
+
+  if not legal_review_is_configured():
+    return JsonResponse(
+      {
+        "available": False,
+        "error": "La revisión legal todavía no está configurada en este servidor.",
+        "disclaimer": LEGAL_DISCLAIMER,
+      },
+      status=503,
+    )
+
+  context = sanitize_legal_context(payload)
+  if not context:
+    return JsonResponse(
+      {"error": "Envía los datos del brief para revisar el contexto legal."},
+      status=400,
+    )
+
+  if _legal_rate_limited(request):
+    response = JsonResponse(
+      {
+        "available": False,
+        "error": "Has alcanzado el límite de revisiones por ahora. "
+        "Intenta de nuevo en un rato.",
+      },
+      status=429,
+    )
+    response["Retry-After"] = "60"
+    return response
+
+  try:
+    review = build_legal_review_cached(context)
+  except LegalReviewUnavailable as exc:
+    logger.info("Revisión legal no disponible: %s", exc)
+    return JsonResponse(
+      {
+        "available": False,
+        "error": "No encontramos fuentes legales disponibles en este momento.",
+        "disclaimer": LEGAL_DISCLAIMER,
+      },
+      status=503,
+    )
+  except Exception:
+    logger.exception("No se pudo generar la revisión legal.")
+    return JsonResponse(
+      {
+        "available": False,
+        "error": "No pudimos revisar el contexto legal ahora.",
+        "disclaimer": LEGAL_DISCLAIMER,
+      },
+      status=502,
+    )
+
+  if not review.get("available"):
+    return JsonResponse(
+      {
+        **review,
+        "error": "No encontramos fuentes legales disponibles en este momento.",
+      },
+      status=503,
+    )
+
+  return JsonResponse(review)
 
 
 @csrf_exempt
