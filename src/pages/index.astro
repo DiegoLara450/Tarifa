@@ -1002,7 +1002,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    const payUrl = pay?.payUrl || "";
    const qr = payUrl ? await qrDataUrl(payUrl) : null;
    // 3 gratis = PDF completo (sin marca). Después: marca de agua y sin logo (beneficio de plan).
-   const logoDataUrl = (paid || !shouldWatermark) ? await logoForPdf() : null;
+   const pdfLogo = (paid || !shouldWatermark) ? logoDataUrl : null;
    const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
    const pageWidth = 210;
    const margin = 16;
@@ -1034,8 +1034,8 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    let drewLogo = false;
    let headerBottom = y + 10;
 
-   if (logoDataUrl) {
-   const png = await imageToPng(logoDataUrl);
+   if (pdfLogo) {
+   const png = await imageToPng(pdfLogo);
    if (png) {
     try {
     const props = doc.getImageProperties(png);
@@ -1554,7 +1554,8 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    try {
    await downloadPdf();
    setStatus("PDF descargado.");
-   } catch {
+   } catch (error) {
+   console.error("No se pudo generar el PDF", error);
    setStatus("No se pudo generar el PDF. Intenta de nuevo.", true);
    } finally {
    printEl.disabled = false;
