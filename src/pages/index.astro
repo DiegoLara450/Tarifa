@@ -407,6 +407,12 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    alta: "Opción alta",
   };
 
+  const TIER_PDF_TITLES: Record<PriceTier, string> = {
+   baja: "Propuesta esencial",
+   recomendada: "Propuesta integral",
+   alta: "Propuesta premium",
+  };
+
   function readInput(): QuoteInput {
    const data = new FormData(form!);
    return {
@@ -1069,7 +1075,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
     setColor(ink);
-    doc.text("Propuesta de diseño", tx, y + 8.3);
+    doc.text(TIER_PDF_TITLES[tier], tx, y + 8.3);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8.5);
     setColor(muted);
@@ -1092,7 +1098,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    doc.setFont("helvetica", "bold");
    doc.setFontSize(20);
    setColor(ink);
-   doc.text("Propuesta de diseño", margin, y + 9);
+   doc.text(TIER_PDF_TITLES[tier], margin, y + 9);
    doc.setFont("helvetica", "normal");
    doc.setFontSize(8.5);
    setColor(muted);
@@ -1222,7 +1228,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    if (tier !== "recomendada") {
    const delta = option.subtotal - result.subtotal;
    breakdown.push({
-    label: `Ajuste por ${TIER_NAMES[tier].toLowerCase()}`,
+     label: "Ajuste de propuesta",
     value: `${delta >= 0 ? "+" : "-"}${money(Math.abs(delta), currency)}`,
    });
    }

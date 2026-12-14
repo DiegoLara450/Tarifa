@@ -269,6 +269,12 @@ const { token } = Astro.props.params;
     alta: "Opción alta",
    };
 
+   const TIER_PDF_TITLES: Record<string, string> = {
+    baja: "Propuesta esencial",
+    recomendada: "Propuesta integral",
+    alta: "Propuesta premium",
+   };
+
    let result: any = null;
    let currency: Currency = "MXN";
    let tier: string = "recomendada";
@@ -467,7 +473,7 @@ const { token } = Astro.props.params;
        doc.text("COTIZACIÓN", tx, y + 2.8);
        if ((doc as any).setCharSpace) (doc as any).setCharSpace(0);
        doc.setFont("helvetica", "bold"); doc.setFontSize(18); setColor(ink);
-       doc.text("Propuesta de diseño", tx, y + 8.3);
+       doc.text(TIER_PDF_TITLES[tier] ?? TIER_PDF_TITLES.recomendada, tx, y + 8.3);
        doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); setColor(muted);
        doc.text(printDate?.textContent?.trim() || "Guadalajara, Jalisco", tx, y + 12.4);
        doc.text(`Válido hasta: ${expiresStr}`, tx, y + 15.2);
@@ -483,7 +489,7 @@ const { token } = Astro.props.params;
      doc.text("COTIZACIÓN", margin, y + 2.5);
      if ((doc as any).setCharSpace) (doc as any).setCharSpace(0);
      doc.setFont("helvetica", "bold"); doc.setFontSize(20); setColor(ink);
-     doc.text("Propuesta de diseño", margin, y + 9);
+     doc.text(TIER_PDF_TITLES[tier] ?? TIER_PDF_TITLES.recomendada, margin, y + 9);
      doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); setColor(muted);
      doc.text(printDate?.textContent?.trim() || "Guadalajara, Jalisco", margin, y + 13.4);
      doc.text(`Válido hasta: ${expiresStr}`, margin, y + 16.6);
@@ -570,7 +576,7 @@ const { token } = Astro.props.params;
     }
     if (tier !== "recomendada") {
      const delta = option.subtotal - result.subtotal;
-     breakdownRows.push({ label: `Ajuste por ${TIER_NAMES[tier].toLowerCase()}`, value: `${delta >= 0 ? "+" : "−"}${money(Math.abs(delta), currency)}` });
+     breakdownRows.push({ label: "Ajuste de propuesta", value: `${delta >= 0 ? "+" : "−"}${money(Math.abs(delta), currency)}` });
     }
     breakdownRows.push({ label: "Subtotal", value: money(option.subtotal, currency), subtle: true });
     if (option.iva > 0) breakdownRows.push({ label: "IVA (16%)", value: `+${money(option.iva, currency)}` });
