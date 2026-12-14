@@ -82,7 +82,12 @@ def cost_payload(profile: Profile) -> dict[str, Any]:
 def _plan_active(profile: Profile) -> bool:
     plan = getattr(profile, "plan", "free") or "free"
     if plan == "pass":
-        return True
+        until = getattr(profile, "plan_active_until", None)
+        if until is None:
+            return True
+        from django.utils import timezone
+
+        return until >= timezone.now()
     if plan == "pro":
         until = getattr(profile, "plan_active_until", None)
         if until is None:

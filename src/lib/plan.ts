@@ -4,7 +4,7 @@
  * Modelo:
  * - Gratis: 3 exportaciones de PDF sin marca de agua. Después, el PDF incluye
  *   marca de agua. El agente de IA tiene 3 mensajes gratis.
- * - Pase $25 MXN (pago único): sin marca de agua, logo en PDF, IA sin límite.
+ * - Pase diario $25 MXN (24 horas): sin marca de agua, logo en PDF, IA sin límite.
  * - Pro $69 MXN/mes: mismos beneficios, cobro mensual.
  *
  * El estado se guarda en localStorage. Si el usuario inicia sesión y su cuenta
@@ -21,6 +21,7 @@ export const PRO_PRICE_MXN = 69;
 const EXPORTS_KEY = "tarifapp-free-exports";
 const AGENT_KEY = "tarifapp-free-agent-msgs";
 const PLAN_KEY = "tarifapp-plan";
+const PLAN_UNTIL_KEY = "tarifapp-plan-until";
 
 function readInt(key: string): number {
   try {
@@ -43,17 +44,32 @@ function writeInt(key: string, value: number): void {
 export function getLocalPlan(): PlanId {
   try {
     const value = localStorage.getItem(PLAN_KEY);
-    if (value === "pass" || value === "pro") return value;
+    if (value === "pass" || value === "pro") {
+      const until = localStorage.getItem(PLAN_UNTIL_KEY);
+      const untilMs = until ? Date.parse(until) : NaN;
+      if (!Number.isNaN(untilMs) && untilMs <= Date.now()) {
+        localStorage.removeItem(PLAN_KEY);
+        localStorage.removeItem(PLAN_UNTIL_KEY);
+        return "free";
+      }
+      return value;
+    }
   } catch {
     // ignore
   }
   return "free";
 }
 
-export function setLocalPlan(plan: PlanId): void {
+export function setLocalPlan(plan: PlanId, until?: string | null): void {
   try {
-    if (plan === "free") localStorage.removeItem(PLAN_KEY);
-    else localStorage.setItem(PLAN_KEY, plan);
+    if (plan === "free") {
+      localStorage.removeItem(PLAN_KEY);
+      localStorage.removeItem(PLAN_UNTIL_KEY);
+    } else {
+      localStorage.setItem(PLAN_KEY, plan);
+      if (until) localStorage.setItem(PLAN_UNTIL_KEY, until);
+      else localStorage.removeItem(PLAN_UNTIL_KEY);
+    }
   } catch {
     // ignore
   }
@@ -106,6 +122,6 @@ export function canExportCleanPdf(plan: PlanId): boolean {
 
 export function planLabel(plan: PlanId): string {
   if (plan === "pro") return "Pro mensual";
-  if (plan === "pass") return "Pase sin marca de agua";
+  if (plan === "pass") return "Pase diario";
   return "Gratis";
 }

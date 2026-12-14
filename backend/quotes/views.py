@@ -541,15 +541,22 @@ def mercadopago_webhook(request: HttpRequest) -> JsonResponse:
         ext = str(p.get("external_reference") or "")
         status = str(p.get("status") or "")
         if ext.startswith("plan:pass:user:"):
-          # pago único del Pase
+          # pago único del Pase diario (24 horas)
           if status == "approved":
             try:
               user_id = int(ext.split(":")[3])
               from accounts.models import Profile as _P
               prof = _P.objects.filter(user_id=user_id).first()
               if prof and prof.plan != "pro":
+                hours = int(getattr(settings, "PLAN_PASS_DURATION_HOURS", 24) or 24)
+                now = timezone.now()
+                base = now
+                current_until = getattr(prof, "plan_active_until", None)
+                if current_until and current_until > now:
+                  base = current_until
                 prof.plan = "pass"
-                prof.save(update_fields=["plan", "updated_at"])
+                prof.plan_active_until = base + timezone.timedelta(hours=hours)
+                prof.save(update_fields=["plan", "plan_active_until", "updated_at"])
             except Exception:
               logger.exception("No se pudo activar pase")
         elif ext:
@@ -650,7 +657,7 @@ def create_premium_subscription(request: Request) -> JsonResponse:
 @authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def create_plan_pass_checkout(request: Request) -> JsonResponse:
-  """Crea un pago único ($25 MXN) para activar el Pase sin marca de agua."""
+  """Crea un pago único ($25 MXN) para activar el Pase diario por 24 horas."""
   mp_token = getattr(settings, "MP_ACCESS_TOKEN", "")
   if not mp_token:
     return JsonResponse({"error": "Mercado Pago no está configurado en el servidor."}, status=503)
@@ -666,7 +673,7 @@ def create_plan_pass_checkout(request: Request) -> JsonResponse:
   pref = {
     "items": [
       {
-        "title": "Tarifapp Pase (sin marca de agua + IA)",
+        "title": "Tarifapp Pase diario (24 horas, sin marca de agua + IA)",
         "quantity": 1,
         "currency_id": "MXN",
         "unit_price": amount,

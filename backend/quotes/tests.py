@@ -1,10 +1,16 @@
 from __future__ import annotations
 
 import json
-from unittest.mock import patch
+from datetime import timedelta
+from unittest.mock import Mock, patch
 
+from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
+
+from accounts.models import Profile
+from accounts.serializers import _plan_active
 
 from quotes.agent import (
     AgentNotConfigured,
@@ -492,3 +498,71 @@ class LegalEndpointTests(TestCase):
         self.assertEqual(first.status_code, 200)
         second = self._post({"quoteInput": {"projectType": "logotipo"}})
         self.assertEqual(second.status_code, 429)
+
+
+class DailyPassTests(SimpleTestCase):
+    def test_pass_active_with_future_until(self) -> None:
+        profile = Profile(plan="pass", plan_active_until=timezone.now() + timedelta(hours=1))
+        self.assertTrue(_plan_active(profile))
+
+    def test_pass_inactive_after_expiry(self) -> None:
+        profile = Profile(plan="pass", plan_active_until=timezone.now() - timedelta(hours=1))
+        self.assertFalse(_plan_active(profile))
+
+    def test_legacy_pass_without_until_stays_active(self) -> None:
+        profile = Profile(plan="pass", plan_active_until=None)
+        self.assertTrue(_plan_active(profile))
+
+
+@override_settings(
+    ALLOWED_HOSTS=["testserver"],
+    MERCADO_PAGO_WEBHOOK_SECRET="",
+    MP_ACCESS_TOKEN="test-token",
+)
+class DailyPassWebhookTests(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(username="comprador", password="secreto123")
+        self.profile = Profile.objects.create(user=self.user, display_name="Comprador")
+
+    def test_pass_payment_approved_activates_24_hours(self) -> None:
+        before = timezone.now()
+        fake_response = Mock(ok=True)
+        fake_response.json.return_value = {
+            "status": "approved",
+            "external_reference": f"plan:pass:user:{self.user.id}:token123",
+        }
+        with patch("quotes.views.requests.get", return_value=fake_response):
+            response = self.client.post(
+                "/api/webhooks/mercadopago?topic=payment&data.id=999001",
+                data="{}",
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan, "pass")
+        self.assertIsNotNone(self.profile.plan_active_until)
+        self.assertGreater(self.profile.plan_active_until, before + timedelta(hours=23))
+        self.assertLess(self.profile.plan_active_until, before + timedelta(hours=25))
+        self.assertTrue(_plan_active(self.profile))
+
+    def test_pass_renewal_extends_from_current_until(self) -> None:
+        current_until = timezone.now() + timedelta(hours=5)
+        self.profile.plan = "pass"
+        self.profile.plan_active_until = current_until
+        self.profile.save(update_fields=["plan", "plan_active_until", "updated_at"])
+        fake_response = Mock(ok=True)
+        fake_response.json.return_value = {
+            "status": "approved",
+            "external_reference": f"plan:pass:user:{self.user.id}:token456",
+        }
+        with patch("quotes.views.requests.get", return_value=fake_response):
+            self.client.post(
+                "/api/webhooks/mercadopago?topic=payment&data.id=999002",
+                data="{}",
+                content_type="application/json",
+            )
+        self.profile.refresh_from_db()
+        self.assertEqual(
+            self.profile.plan_active_until,
+            current_until + timedelta(hours=24),
+        )

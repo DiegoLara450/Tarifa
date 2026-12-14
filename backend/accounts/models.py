@@ -66,11 +66,11 @@ class Profile(models.Model):
     mp_subscriber = models.BooleanField(default=False)
     # Planes de uso
     PLAN_FREE = "free"
-    PLAN_PASS = "pass"      # pago único $25 MXN
+    PLAN_PASS = "pass"      # pase diario $25 MXN (24 horas)
     PLAN_PRO = "pro"        # mensual $69 MXN
     PLAN_CHOICES = [
         (PLAN_FREE, "Gratis"),
-        (PLAN_PASS, "Pase"),
+        (PLAN_PASS, "Pase diario"),
         (PLAN_PRO, "Pro mensual"),
     ]
     plan = models.CharField(max_length=10, choices=PLAN_CHOICES, default=PLAN_FREE)

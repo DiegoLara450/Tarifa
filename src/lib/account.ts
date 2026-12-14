@@ -49,6 +49,9 @@ export interface Profile {
   mpConnected: boolean;
   mpSubscriber: boolean;
   mpPreapprovalId: string;
+  plan: string;
+  planActive: boolean;
+  planActiveUntil: string | null;
 }
 
 export interface AccountUser {

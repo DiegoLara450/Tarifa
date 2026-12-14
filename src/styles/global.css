@@ -1380,6 +1380,56 @@ input:focus,
   }
 }
 
+/* ---------- Landing planes ---------- */
+
+.plans-panel {
+  margin-top: 2rem;
+  padding: clamp(1.5rem, 3vw, 2.4rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+  animation: rise-in 0.8s var(--ease-out) 0.26s both;
+  scroll-margin-top: 5rem;
+}
+
+.plans-panel .panel-head {
+  margin-bottom: 1.25rem;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+}
+
+.plan-card {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  margin-top: 0;
+}
+
+.plan-card .premium-actions {
+  margin-top: 0.5rem;
+}
+
+.plan-benefits {
+  margin: 0.6rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.landing-buy-btn {
+  width: 100%;
+}
+
+.plans-panel .account-note {
+  margin-top: 0.5rem;
+}
+
 /* ---------- Result ---------- */
 
 .panel-result {

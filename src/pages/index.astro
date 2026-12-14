@@ -105,6 +105,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    <nav class="header-meta" aria-label="Contexto de la calculadora">
    <span class="tag tag-accent">MXN · 2026</span>
    </nav>
+   <a class="header-link" href="#planes">Planes</a>
    <a class="header-link" href="/cuenta">Mi cuenta</a>
    <button
    class="theme-toggle"
@@ -218,6 +219,59 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
 
    <AgentPanel />
 
+   <section class="panel plans-panel" id="planes" aria-labelledby="planes-title">
+   <div class="panel-head">
+    <span class="panel-num" aria-hidden="true">$</span>
+    <div>
+     <h2 id="planes-title">Pases y suscripción</h2>
+     <p>
+     La calculadora es gratis. Con un pase quitas la marca de agua de tus
+     PDFs, agregas tu logotipo y usas el asistente de IA sin límite.
+     </p>
+    </div>
+   </div>
+   <div class="plans-grid">
+    <div class="premium-box plan-card">
+     <div>
+      <strong>Pase diario · $25 MXN (24 horas)</strong>
+      <p>Válido por 24 horas desde tu pago. Ideal para una cotización urgente.</p>
+      <ul class="plan-benefits">
+       <li>PDF sin marca de agua</li>
+       <li>Tu logotipo en el PDF</li>
+       <li>Asistente de IA sin límite</li>
+      </ul>
+     </div>
+     <div class="premium-actions">
+      <button class="submit landing-buy-btn" type="button" id="buy-pass" data-plan="pass">
+       Comprar pase diario $25
+      </button>
+     </div>
+    </div>
+    <div class="premium-box plan-card">
+     <div>
+      <strong>Pro · $69 MXN/mes</strong>
+      <p>Mismos beneficios que el pase diario, con cobro mensual. Cancela cuando quieras.</p>
+      <ul class="plan-benefits">
+       <li>PDF sin marca de agua</li>
+       <li>Tu logotipo en el PDF</li>
+       <li>Asistente de IA sin límite</li>
+      </ul>
+     </div>
+     <div class="premium-actions">
+      <button class="submit landing-buy-btn" type="button" id="buy-pro" data-plan="pro">
+       Suscribirme por $69/mes
+      </button>
+     </div>
+    </div>
+   </div>
+   <p class="form-status" id="plans-status" role="status" aria-live="polite"></p>
+   <p class="account-note">
+    Pagos procesados con Mercado Pago. Necesitas iniciar sesión en
+    <a href="/cuenta">Mi cuenta</a> para que el plan se active en tu cuenta;
+    Tarifapp no guarda datos de tu tarjeta.
+   </p>
+   </section>
+
    <p class="disclaimer">
   Los precios son una referencia. Ajusta
   según tu portafolio, tu experiencia y lo que acuerdes por escrito con tu
@@ -248,7 +302,76 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   import { requestLegalReview, type LegalReview } from "../lib/legal";
   import { jsPDF } from "jspdf";
 
-  const form = document.querySelector<HTMLFormElement>("#quote-form");
+   const form = document.querySelector<HTMLFormElement>("#quote-form");
+
+   const plansStatus = document.querySelector<HTMLElement>("#plans-status");
+
+   async function startPlanCheckout(
+    kind: "pass" | "pro",
+    button: HTMLButtonElement,
+   ) {
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = "Abriendo Mercado Pago…";
+    plansStatus?.classList.remove("is-error");
+    if (plansStatus) plansStatus.textContent = "";
+    try {
+     const { getToken, createPlanPassCheckout, createPremiumSubscription } =
+      await import("../lib/account");
+     if (!getToken()) {
+      window.location.href = `/cuenta?plan=${kind}`;
+      return;
+     }
+     const data =
+      kind === "pass"
+       ? await createPlanPassCheckout()
+       : await createPremiumSubscription();
+     if (data.initPoint) {
+      window.location.href = data.initPoint;
+      return;
+     }
+     if (plansStatus) {
+      plansStatus.textContent =
+       "Completa el pago en Mercado Pago para activar tu plan.";
+     }
+    } catch (error) {
+     if (plansStatus) {
+      plansStatus.textContent =
+       error instanceof Error
+        ? error.message
+        : "No pudimos iniciar el pago. Intenta de nuevo.";
+      plansStatus.classList.add("is-error");
+     }
+    } finally {
+     button.disabled = false;
+     button.textContent = original;
+    }
+   }
+
+   for (const button of document.querySelectorAll<HTMLButtonElement>(
+    ".landing-buy-btn[data-plan]",
+   )) {
+    button.addEventListener("click", () => {
+     const kind = button.dataset.plan === "pro" ? "pro" : "pass";
+     void startPlanCheckout(kind, button);
+    });
+   }
+
+   void (async () => {
+    try {
+     const { getLocalPlan } = await import("../lib/plan");
+     const plan = getLocalPlan();
+     if (plan === "free") return;
+     for (const button of document.querySelectorAll<HTMLButtonElement>(
+      ".landing-buy-btn[data-plan]",
+     )) {
+      if (button.dataset.plan === plan) {
+       button.disabled = true;
+       button.textContent = "Plan activo";
+      }
+     }
+    } catch {}
+   })();
 
   const header = document.querySelector<HTMLElement>(".site-header");
   if (header) {
@@ -1005,7 +1128,9 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
      const u = JSON.parse(rawUser);
      const p = u?.profile?.plan;
      const active = u?.profile?.planActive;
-     if (active && (p === "pass" || p === "pro")) plan = p;
+     const until = u?.profile?.planActiveUntil;
+     const notExpired = !until || new Date(until).getTime() > Date.now();
+     if (active && notExpired && (p === "pass" || p === "pro")) plan = p;
     }
    } catch {}
    const paid = isPaidPlan(plan);

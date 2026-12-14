@@ -179,6 +179,7 @@ MP_WEBHOOK_URL = os.environ.get("MP_WEBHOOK_URL", "")
 PLATFORM_FEE_PERCENT = float(os.environ.get("PLATFORM_FEE_PERCENT", "0"))
 PREMIUM_PLAN_PRICE_MXN = int(os.environ.get("PREMIUM_PLAN_PRICE_MXN", "69"))
 PLAN_PASS_PRICE_MXN = int(os.environ.get("PLAN_PASS_PRICE_MXN", "25"))
+PLAN_PASS_DURATION_HOURS = int(os.environ.get("PLAN_PASS_DURATION_HOURS", "24"))
 
 # Email settings (para reset de contraseña)
 EMAIL_BACKEND = os.environ.get(

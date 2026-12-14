@@ -42,3 +42,5 @@ services:
         value: "69"
       - key: PLAN_PASS_PRICE_MXN
         value: "25"
+      - key: PLAN_PASS_DURATION_HOURS
+        value: "24"

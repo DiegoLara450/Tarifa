@@ -6,7 +6,7 @@
       <p>
         Explica tu proyecto y te ayudo a elegir opciones o a interpretar tu
         cotización. Los montos los calcula el motor de Tarifapp, no el modelo.
-        <span class="agent-plan-note">(3 mensajes gratis; ilimitado con Pase $25 o Pro $69/mes.)</span>
+        <span class="agent-plan-note">(3 mensajes gratis; ilimitado con el Pase diario $25 (24 h) o Pro $69/mes.)</span>
       </p>
     </div>
   </div>
@@ -179,11 +179,13 @@
           const u = JSON.parse(rawUser);
           const p = u?.profile?.plan;
           const active = u?.profile?.planActive;
-          if (active && (p === "pass" || p === "pro")) plan = p;
+          const until = u?.profile?.planActiveUntil;
+          const notExpired = !until || new Date(until).getTime() > Date.now();
+          if (active && notExpired && (p === "pass" || p === "pro")) plan = p;
         }
       } catch {}
       if (!isPaidPlan(plan) && getFreeAgentUsed() >= FREE_AGENT_MESSAGES) {
-        addMessage("assistant", `Ya usaste tus ${FREE_AGENT_MESSAGES} mensajes gratis. Para usar el asistente sin límite (y quitar la marca de agua del PDF), activa el Pase de $25 MXN o Pro de $69 MXN/mes desde tu cuenta.`);
+        addMessage("assistant", `Ya usaste tus ${FREE_AGENT_MESSAGES} mensajes gratis. Para usar el asistente sin límite (y quitar la marca de agua del PDF), activa el Pase diario de $25 MXN (24 horas) o Pro de $69 MXN/mes desde tu cuenta.`);
         setBusy(false);
         return;
       }

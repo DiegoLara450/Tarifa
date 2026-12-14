@@ -524,11 +524,11 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     <div class="account-group-grid" style="margin-top:0.85rem;">
      <div class="premium-box">
       <div>
-       <strong>Pase · $25 MXN (pago único)</strong>
-       <p>Quita la marca de agua, agrega tu logotipo al PDF y usa el asistente de IA sin límite.</p>
+       <strong>Pase diario · $25 MXN (24 horas)</strong>
+       <p>Válido por 24 horas desde tu pago: quita la marca de agua, agrega tu logotipo al PDF y usa el asistente de IA sin límite. Para renovarlo, lo compras de nuevo.</p>
       </div>
       <div class="premium-actions">
-       <button class="ghost-btn" type="button" id="plan-pass-btn">Comprar pase $25</button>
+       <button class="ghost-btn" type="button" id="plan-pass-btn">Comprar pase diario $25</button>
       </div>
      </div>
      <div class="premium-box">
@@ -1091,20 +1091,29 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   const statusEl = document.querySelector<HTMLElement>("#plan-status");
   const labelEl = document.querySelector<HTMLElement>("#plan-current-label");
   const hintEl = document.querySelector<HTMLElement>("#plan-current-hint");
-  if (statusEl) statusEl.textContent = active ? (plan === "pro" ? "Pro activo" : "Pase activo") : "Gratis";
-  if (labelEl) labelEl.textContent = active ? (plan === "pro" ? "Plan Pro mensual" : "Pase sin marca de agua") : "Plan gratis";
-  if (hintEl) hintEl.textContent = active
-    ? "Tu plan está activo: PDFs sin marca de agua, logo y asistente de IA sin límite."
+   if (statusEl) statusEl.textContent = active ? (plan === "pro" ? "Pro activo" : "Pase diario activo") : "Gratis";
+   if (labelEl) labelEl.textContent = active ? (plan === "pro" ? "Plan Pro mensual" : "Pase diario (24 horas)") : "Plan gratis";
+   if (hintEl) hintEl.textContent = active
+    ? (plan === "pass" && profile?.planActiveUntil
+      ? `Vigente hasta el ${new Date(profile.planActiveUntil).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}. PDFs sin marca de agua, logo y asistente de IA sin límite.`
+      : "Tu plan está activo: PDFs sin marca de agua, logo y asistente de IA sin límite.")
     : "3 PDFs gratis. Luego aparecerá una marca de agua. El asistente de IA tiene 3 mensajes gratis.";
   try {
     const raw = localStorage.getItem("tarifa-user");
     if (raw) {
       const u = JSON.parse(raw);
       if (u?.profile) {
-        u.profile.plan = plan; u.profile.planActive = active;
-        localStorage.setItem("tarifa-user", JSON.stringify(u));
-        if (active && (plan === "pass" || plan === "pro")) localStorage.setItem("tarifapp-plan", plan);
-        else localStorage.removeItem("tarifapp-plan");
+         u.profile.plan = plan; u.profile.planActive = active;
+         u.profile.planActiveUntil = profile?.planActiveUntil ?? null;
+         localStorage.setItem("tarifa-user", JSON.stringify(u));
+         if (active && (plan === "pass" || plan === "pro")) {
+           localStorage.setItem("tarifapp-plan", plan);
+           if (profile?.planActiveUntil) localStorage.setItem("tarifapp-plan-until", profile.planActiveUntil);
+           else localStorage.removeItem("tarifapp-plan-until");
+         } else {
+           localStorage.removeItem("tarifapp-plan");
+           localStorage.removeItem("tarifapp-plan-until");
+         }
       }
     }
   } catch {}
@@ -1713,7 +1722,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    setStatus(profileStatus, apiErrorText(error, "No pudimos iniciar el pago."), true);
   } finally {
    passBtn.disabled = false;
-   passBtn.textContent = label || "Comprar pase $25";
+   passBtn.textContent = label || "Comprar pase diario $25";
   }
   });
 
@@ -1759,7 +1768,20 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   });
   }
 
-  if (getToken()) {
+   const planParam = new URLSearchParams(window.location.search).get("plan");
+   if (planParam === "pass" || planParam === "pro") {
+    setStatus(
+     profileStatus,
+     getToken()
+      ? "Revisando tu pago: tu plan se activará en cuanto Mercado Pago lo confirme."
+      : planParam === "pass"
+       ? "Inicia sesión para completar la compra de tu Pase diario."
+       : "Inicia sesión para activar tu suscripción Pro.",
+     false,
+    );
+   }
+
+   if (getToken()) {
   void syncSession();
   } else {
   showAuth();
