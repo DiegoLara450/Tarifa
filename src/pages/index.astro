@@ -798,10 +798,24 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    setStatus(hasResult ? "Actualizando…" : "Calculando…");
 
    try {
-   const result = await requestQuote(
-    record ? { ...input, record: true } : input,
-    activeController.signal,
-   );
+   let result: QuoteResult | null = null;
+   try {
+    result = await Promise.race([
+     requestQuote(
+      record ? { ...input, record: true } : input,
+      activeController.signal,
+     ),
+     new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 7000)),
+    ]);
+   } catch (apiError) {
+    console.warn("API no disponible.", apiError);
+   }
+   if (!result) {
+    // Si el API no responde (Render dormido/caído), calculamos localmente.
+    const { calculateQuoteLocal } = await import("../lib/pricing-local");
+    result = calculateQuoteLocal(input);
+    console.warn("Usando cálculo local.");
+   }
    if (id !== sequence) return;
    render(result);
 

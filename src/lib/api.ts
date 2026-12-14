@@ -12,5 +12,5 @@ export const API_URL = (
   configured ||
   (import.meta.env.DEV
     ? "http://localhost:8000"
-    : "https://tarifa-api.onrender.com")
+    : "https://tarifapp-api.onrender.com")
 ).replace(/\/+$/, "");

@@ -1,9 +1,15 @@
+databases:
+  - name: tarifa-db
+    plan: free
+    databaseName: tarifa
+    user: tarifa
+
 services:
   - type: web
-    name: tarifa-api
+    name: tarifapp-api
     runtime: python
     rootDir: backend
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt && python manage.py migrate
     startCommand: gunicorn tarifa.wsgi:application --bind 0.0.0.0:$PORT
     healthCheckPath: /api/health
@@ -15,15 +21,17 @@ services:
       - key: DATABASE_SSL_REQUIRE
         value: "true"
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: tarifa-db
+          property: connectionString
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: ALLOWED_HOSTS
-        sync: false
+        value: ".onrender.com"
       - key: PUBLIC_SITE_URL
-        sync: false
+        value: "https://tretch.netlify.app"
       - key: CORS_ALLOWED_ORIGINS
-        sync: false
+        value: "https://tretch.netlify.app"
       - key: CORS_ALLOWED_ORIGIN_REGEXES
         value: "^https://.*\\.netlify\\.app$"
       - key: JOBS_AI_API_KEY
