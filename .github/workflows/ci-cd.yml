@@ -119,12 +119,18 @@ jobs:
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
   # Deploy to Render (Backend)
+  # Si el secreto RENDER_DEPLOY_HOOK no está configurado, el paso se omite
+  # para no marcar el pipeline en rojo. Render también puede desplegar desde
+  # su dashboard o con `render blueprints plan/approve`.
   deploy-backend:
     needs: backend
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
     steps:
       - name: Trigger Render Deploy
+        if: env.RENDER_DEPLOY_HOOK != ''
         run: |
-          curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}" \
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK" \
             -H "Content-Type: application/json"

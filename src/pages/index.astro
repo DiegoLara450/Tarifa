@@ -897,11 +897,19 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     const token = localStorage.getItem("tarifa-token");
     const headers: Record<string,string> = {"Content-Type":"application/json"};
     if (token) headers.Authorization = `Bearer ${token}`;
-    const res = await fetch(`${API_URL}/api/payments/link`, {
-     method: "POST",
-     headers,
-     body: JSON.stringify({ amountMxn: totalMxn, concept: `Cotización ${latest?.labels.projectType || "proyecto"}`, quote: latest }),
-    });
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 6000);
+    let res: Response;
+    try {
+     res = await fetch(`${API_URL}/api/payments/link`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ amountMxn: totalMxn, concept: `Cotización ${latest?.labels.projectType || "proyecto"}`, quote: latest }),
+      signal: controller.signal,
+     });
+    } finally {
+     window.clearTimeout(timer);
+    }
     const data = await res.json();
     if (!res.ok) return null;
     return data;
@@ -910,7 +918,14 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
 
   async function qrDataUrl(text: string): Promise<string | null> {
    try {
-    const res = await fetch(`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(text)}`);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 5000);
+    let res: Response;
+    try {
+     res = await fetch(`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(text)}`, { signal: controller.signal });
+    } finally {
+     window.clearTimeout(timer);
+    }
     if (!res.ok) return null;
     const blob = await res.blob();
     return await new Promise((resolve) => {

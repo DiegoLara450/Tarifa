@@ -199,19 +199,27 @@ Abre `http://localhost:4321`. Si el backend corre en otro puerto u host, cambia
 1. Sube el proyecto a GitHub.
 2. En Render elige **New → Blueprint** y selecciona el repositorio. El archivo
   `render.yaml` de la raíz crea el servicio con `rootDir: backend`.
-3. Cuando Render te pida `CORS_ALLOWED_ORIGINS`, escribe la URL de Netlify
-  (por ejemplo `https://tretch.netlify.app`). La regex de `*.netlify.app`
-  ya está configurada para previews.
+3. El `render.yaml` ya define `CORS_ALLOWED_ORIGINS` y la regex de
+  `*.netlify.app`; si usas otro dominio, cámbialos en **Environment**.
 4. Define `INSIGHTS_TOKEN` con un secreto largo. Sin él, el panel interno
   responde 503. Opcionalmente ajusta `QUOTE_ANALYTICS_ENABLED` y
   `RESEARCH_CONSENT_VERSION`.
 5. Para el chat y la revisión legal, define `STRANDS_API_KEY` y
   `TAVILY_API_KEY` (o `BRAVE_SEARCH_API_KEY`). Sin esas llaves, el chat
   responde 503 y la sección legal se omite; el resto funciona normal.
-6. Copia la URL del servicio (`https://algo.onrender.com`).
+6. Copia la URL del servicio (`https://algo.onrender.com`). El servicio actual
+  de Tarifapp es `https://tarifapp-api-kqfd.onrender.com`.
+
+El plan gratuito de Render no incluye una base Postgres adicional (el límite es
+una por cuenta), así que `render.yaml` arranca con SQLite dentro del servicio.
+Eso funciona para la calculadora y las pruebas, pero **los datos de cuentas se
+pierden en cada redeploy**. Cuando haya tráfico real, agrega `DATABASE_URL` con
+un Postgres (Render, Neon o Supabase) y el backend lo usará automáticamente;
+después corre `python manage.py migrate` en el build.
 
 El plan gratuito de Render duerme tras un rato sin tráfico: la primera petición
-puede tardar en despertar.
+puede tardar en despertar. El servicio de Tarifapp tiene health checks
+frecuentes, así que normalmente permanece despierto.
 
 ### Frontend en Netlify
 
@@ -223,9 +231,10 @@ puede tardar en despertar.
 4. Deploy. Si cambias la URL del backend o del frontend, vuelve a desplegar.
 
 Si Netlify compila sin `PUBLIC_API_URL`, el frontend usa
-`https://tarifa-api.onrender.com` como respaldo en producción para no apuntar a
-`localhost` (en un teléfono, `localhost` es el propio teléfono y Safari muestra
-«Load failed»).
+`https://tarifapp-api-kqfd.onrender.com` como respaldo en producción para no
+apuntar a `localhost` (en un teléfono, `localhost` es el propio teléfono y
+Safari muestra «Load failed»). Si Render cambia la URL del servicio, actualiza
+`src/lib/api.ts` o define `PUBLIC_API_URL` en Netlify y vuelve a desplegar.
 
 ## Precios
 
