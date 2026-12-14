@@ -245,6 +245,17 @@ export async function createPremiumSubscription(): Promise<{
   );
 }
 
+export async function createPlanPassCheckout(): Promise<{
+  ok: boolean;
+  initPoint: string;
+  amountMxn: number;
+}> {
+  return api<{ ok: boolean; initPoint: string; amountMxn: number }>(
+    "/api/plan/pass/checkout",
+    { method: "POST" },
+  );
+}
+
 export async function getRecommendations(): Promise<Recommendations> {
   return api("/api/jobs/recommendations");
 }

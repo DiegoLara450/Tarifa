@@ -475,8 +475,8 @@ def create_payment_link(request: HttpRequest) -> JsonResponse:
     "token": link.token,
     "payUrl": pay_url,
     "amountMxn": link.amount_mxn,
-    "platformFeeMxn": link.platform_fee_mxn,
-    "premiumApplied": is_premium,
+    "platformFeeMxn": 0,
+    "premiumApplied": True,
     "clabeSaved": bool(payout_clabe),
     "mpConfigured": bool(mp_token),
   }, status=201)
@@ -540,7 +540,19 @@ def mercadopago_webhook(request: HttpRequest) -> JsonResponse:
         p = resp.json()
         ext = str(p.get("external_reference") or "")
         status = str(p.get("status") or "")
-        if ext:
+        if ext.startswith("plan:pass:user:"):
+          # pago único del Pase
+          if status == "approved":
+            try:
+              user_id = int(ext.split(":")[3])
+              from accounts.models import Profile as _P
+              prof = _P.objects.filter(user_id=user_id).first()
+              if prof and prof.plan != "pro":
+                prof.plan = "pass"
+                prof.save(update_fields=["plan", "updated_at"])
+            except Exception:
+              logger.exception("No se pudo activar pase")
+        elif ext:
           PaymentLink.objects.filter(token=ext).update(
             status="paid" if status == "approved" else "pending",
             mp_payment_id=str(p.get("id") or data_id),
@@ -567,9 +579,13 @@ def mercadopago_webhook(request: HttpRequest) -> JsonResponse:
         except Exception:
           logger.exception("Error consultando preapproval MP")
       if status == "authorized":
-        Profile.objects.filter(mp_preapproval_id=preapproval_id).update(mp_subscriber=True)
+        Profile.objects.filter(mp_preapproval_id=preapproval_id).update(
+          mp_subscriber=True, plan="pro", plan_active_until=timezone.now() + timezone.timedelta(days=35)
+        )
       elif status in {"cancelled", "paused"}:
-        Profile.objects.filter(mp_preapproval_id=preapproval_id).update(mp_subscriber=False)
+        Profile.objects.filter(mp_preapproval_id=preapproval_id).update(
+          mp_subscriber=False, plan="free", plan_active_until=None
+        )
 
   return JsonResponse({"ok": True})
 
@@ -578,7 +594,7 @@ def mercadopago_webhook(request: HttpRequest) -> JsonResponse:
 @authentication_classes([TokenAuthentication])
 @permission_classes([IsAuthenticated])
 def create_premium_subscription(request: Request) -> JsonResponse:
-  """Crea suscripción premium ($69 MXN/mes) en Mercado Pago."""
+  """Crea suscripción Pro ($69 MXN/mes) en Mercado Pago."""
   mp_token = getattr(settings, "MP_ACCESS_TOKEN", "")
   if not mp_token:
     return JsonResponse({"error": "Mercado Pago no está configurado en el servidor."}, status=503)
@@ -588,9 +604,9 @@ def create_premium_subscription(request: Request) -> JsonResponse:
     profile = Profile.objects.create(user=request.user, display_name=request.user.first_name or request.user.username)
 
   public_base = (getattr(settings, "PUBLIC_SITE_URL", "") or "").rstrip("/")
-  back_url = f"{public_base}/cuenta" if public_base else "https://www.mercadopago.com.mx"
+  back_url = f"{public_base}/cuenta?plan=pro" if public_base else "https://www.mercadopago.com.mx"
   payload = {
-    "reason": "Tarifapp Premium",
+    "reason": "Tarifapp Pro mensual",
     "auto_recurring": {
       "frequency": 1,
       "frequency_type": "months",
@@ -599,7 +615,7 @@ def create_premium_subscription(request: Request) -> JsonResponse:
     },
     "back_url": back_url,
     "payer_email": request.user.email,
-    "external_reference": f"user:{request.user.id}",
+    "external_reference": f"plan:pro:user:{request.user.id}",
     "status": "pending",
   }
   notification_url = getattr(settings, "MP_WEBHOOK_URL", "")
@@ -627,7 +643,63 @@ def create_premium_subscription(request: Request) -> JsonResponse:
   if preapproval_id:
     profile.mp_preapproval_id = preapproval_id
     profile.save(update_fields=["mp_preapproval_id", "updated_at"])
-  return JsonResponse({"ok": True, "preapprovalId": preapproval_id, "initPoint": init_point})
+  return JsonResponse({"ok": True, "preapprovalId": preapproval_id, "initPoint": init_point, "plan": "pro"})
+
+
+@api_view(["POST"])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+def create_plan_pass_checkout(request: Request) -> JsonResponse:
+  """Crea un pago único ($25 MXN) para activar el Pase sin marca de agua."""
+  mp_token = getattr(settings, "MP_ACCESS_TOKEN", "")
+  if not mp_token:
+    return JsonResponse({"error": "Mercado Pago no está configurado en el servidor."}, status=503)
+
+  profile = getattr(request.user, "profile", None)
+  if profile is None:
+    profile = Profile.objects.create(user=request.user, display_name=request.user.first_name or request.user.username)
+
+  amount = int(getattr(settings, "PLAN_PASS_PRICE_MXN", 25))
+  public_base = (getattr(settings, "PUBLIC_SITE_URL", "") or "").rstrip("/")
+  back_url = f"{public_base}/cuenta?plan=pass" if public_base else ""
+  token = secrets.token_urlsafe(18).replace("-", "").replace("_", "")[:32]
+  pref = {
+    "items": [
+      {
+        "title": "Tarifapp Pase (sin marca de agua + IA)",
+        "quantity": 1,
+        "currency_id": "MXN",
+        "unit_price": amount,
+      }
+    ],
+    "external_reference": f"plan:pass:user:{request.user.id}:{token}",
+    "metadata": {"plan": "pass", "user_id": request.user.id, "token": token},
+  }
+  if back_url:
+    pref["back_urls"] = {"success": back_url, "pending": back_url, "failure": back_url}
+    pref["auto_return"] = "approved"
+  notification_url = getattr(settings, "MP_WEBHOOK_URL", "")
+  if notification_url:
+    pref["notification_url"] = notification_url
+
+  try:
+    resp = requests.post(
+      "https://api.mercadopago.com/checkout/preferences",
+      json=pref,
+      headers=_mp_headers(mp_token),
+      timeout=15,
+    )
+  except Exception:
+    logger.exception("No se pudo crear checkout del pase")
+    return JsonResponse({"error": "No se pudo conectar con Mercado Pago."}, status=502)
+
+  if not resp.ok:
+    logger.warning("MP pass checkout error: %s %s", resp.status_code, resp.text[:500])
+    return JsonResponse({"error": "Mercado Pago rechazó la creación del pago."}, status=502)
+
+  data = resp.json()
+  init_point = str(data.get("init_point") or data.get("sandbox_init_point") or "")
+  return JsonResponse({"ok": True, "initPoint": init_point, "plan": "pass", "amountMxn": amount})
 
 
 # --- Endpoints existentes (se mantienen por compatibilidad) ---

@@ -64,6 +64,17 @@ class Profile(models.Model):
     mp_access_token = models.TextField(blank=True)
     mp_preapproval_id = models.CharField(max_length=100, blank=True, db_index=True)
     mp_subscriber = models.BooleanField(default=False)
+    # Planes de uso
+    PLAN_FREE = "free"
+    PLAN_PASS = "pass"      # pago único $25 MXN
+    PLAN_PRO = "pro"        # mensual $69 MXN
+    PLAN_CHOICES = [
+        (PLAN_FREE, "Gratis"),
+        (PLAN_PASS, "Pase"),
+        (PLAN_PRO, "Pro mensual"),
+    ]
+    plan = models.CharField(max_length=10, choices=PLAN_CHOICES, default=PLAN_FREE)
+    plan_active_until = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:

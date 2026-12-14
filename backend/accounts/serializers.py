@@ -79,8 +79,24 @@ def cost_payload(profile: Profile) -> dict[str, Any]:
     }
 
 
+def _plan_active(profile: Profile) -> bool:
+    plan = getattr(profile, "plan", "free") or "free"
+    if plan == "pass":
+        return True
+    if plan == "pro":
+        until = getattr(profile, "plan_active_until", None)
+        if until is None:
+            return bool(getattr(profile, "mp_subscriber", False))
+        from django.utils import timezone
+        return until >= timezone.now()
+    return bool(getattr(profile, "mp_subscriber", False))
+
+
 def profile_payload(profile: Profile) -> dict[str, Any]:
     cv = getattr(profile, "cv", None)
+    plan = getattr(profile, "plan", "free") or "free"
+    if plan == "free" and getattr(profile, "mp_subscriber", False):
+        plan = "pro"
     return {
         "displayName": profile.display_name,
         "career": profile.career,
@@ -114,6 +130,13 @@ def profile_payload(profile: Profile) -> dict[str, Any]:
         "mpConnected": bool(profile.mp_access_token),
         "mpSubscriber": profile.mp_subscriber,
         "mpPreapprovalId": profile.mp_preapproval_id,
+        "plan": plan,
+        "planActive": _plan_active(profile),
+        "planActiveUntil": (
+            profile.plan_active_until.isoformat()
+            if getattr(profile, "plan_active_until", None)
+            else None
+        ),
     }
 
 

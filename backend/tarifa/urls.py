@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/payments/link", quote_views.create_payment_link),
     path("api/payments/<str:token>", quote_views.get_payment_link),
     path("api/premium/subscription", quote_views.create_premium_subscription),
+    path("api/plan/pass/checkout", quote_views.create_plan_pass_checkout),
     path("api/webhooks/mercadopago", quote_views.mercadopago_webhook),
     # Compatibilidad
     path("api/quotes/shared/<str:token>", quote_views.get_shared_quote),

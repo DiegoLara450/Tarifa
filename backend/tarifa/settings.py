@@ -175,8 +175,10 @@ MP_CLIENT_ID = os.environ.get("MP_CLIENT_ID", "")
 MP_CLIENT_SECRET = os.environ.get("MP_CLIENT_SECRET", "")
 MP_REDIRECT_URI = os.environ.get("MP_REDIRECT_URI", "")
 MP_WEBHOOK_URL = os.environ.get("MP_WEBHOOK_URL", "")
-PLATFORM_FEE_PERCENT = float(os.environ.get("PLATFORM_FEE_PERCENT", "2"))
+# Comisión por cobro eliminada (modelo anterior). Se conserva la variable por compatibilidad.
+PLATFORM_FEE_PERCENT = float(os.environ.get("PLATFORM_FEE_PERCENT", "0"))
 PREMIUM_PLAN_PRICE_MXN = int(os.environ.get("PREMIUM_PLAN_PRICE_MXN", "69"))
+PLAN_PASS_PRICE_MXN = int(os.environ.get("PLAN_PASS_PRICE_MXN", "25"))
 
 # Email settings (para reset de contraseña)
 EMAIL_BACKEND = os.environ.get(

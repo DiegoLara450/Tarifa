@@ -934,8 +934,48 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    }
   }
 
+  function drawWatermark(doc: any, pageWidth: number, pageHeight: number) {
+   try {
+    doc.saveGraphicsState();
+    if ((doc as any).GState) {
+     doc.setGState(new (doc as any).GState({ opacity: 0.16 }));
+    }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(44);
+    doc.setTextColor(160, 160, 170);
+    doc.text("TARIFAPP", pageWidth / 2, pageHeight / 2 - 8, { align: "center", angle: 35 } as any);
+    doc.setFontSize(14);
+    doc.text("VISTA PREVIA GRATIS", pageWidth / 2, pageHeight / 2 + 8, { align: "center", angle: 35 } as any);
+    doc.restoreGraphicsState();
+   } catch {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(36);
+    doc.setTextColor(220, 220, 225);
+    doc.text("TARIFAPP GRATIS", pageWidth / 2, pageHeight / 2, { align: "center", angle: 35 } as any);
+   }
+   doc.setFont("helvetica", "normal");
+   doc.setFontSize(8);
+   doc.setTextColor(180, 70, 70);
+   doc.text("PDF con marca de agua (plan gratis). Activa un plan desde tu cuenta para quitarla y agregar tu logo.", pageWidth / 2, pageHeight - 7, { align: "center" });
+  }
+
   async function downloadPdf() {
    if (!latest) return;
+
+   const { getLocalPlan, recordFreeExport, getFreeExportsUsed, FREE_PDF_EXPORTS, isPaidPlan } = await import("../lib/plan");
+   let plan = getLocalPlan();
+   try {
+    const rawUser = localStorage.getItem("tarifa-user");
+    if (rawUser) {
+     const u = JSON.parse(rawUser);
+     const p = u?.profile?.plan;
+     const active = u?.profile?.planActive;
+     if (active && (p === "pass" || p === "pro")) plan = p;
+    }
+   } catch {}
+   const paid = isPaidPlan(plan);
+   const usedBefore = getFreeExportsUsed();
+   const shouldWatermark = !paid && usedBefore >= FREE_PDF_EXPORTS;
 
    const result = latest;
    const option = result.options[tier] ?? result.options.recomendada;
@@ -947,6 +987,8 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    ]);
    const payUrl = pay?.payUrl || "";
    const qr = payUrl ? await qrDataUrl(payUrl) : null;
+   // 3 gratis = PDF completo (sin marca). Después: marca de agua y sin logo (beneficio de plan).
+   const logoDataUrl = (paid || !shouldWatermark) ? await logoForPdf() : null;
    const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
    const pageWidth = 210;
    const margin = 16;
@@ -970,6 +1012,9 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
 
    doc.setFillColor(accent[0], accent[1], accent[2]);
    doc.rect(0, 0, pageWidth, 3.2, "F");
+   if (shouldWatermark) {
+    drawWatermark(doc, pageWidth, 297);
+   }
 
    let y = margin;
    let drewLogo = false;
@@ -1219,6 +1264,9 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    doc.addPage();
    doc.setFillColor(legalAccent[0], legalAccent[1], legalAccent[2]);
    doc.rect(0, 0, pageWidth, 3.2, "F");
+   if (shouldWatermark) {
+    drawWatermark(doc, pageWidth, 297);
+   }
 
    let py = margin;
    doc.setFont("helvetica", "bold");
@@ -1368,6 +1416,9 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    addLegalPage(legal);
    }
 
+   if (!paid) {
+    recordFreeExport();
+   }
    doc.save("cotizacion-de-diseno.pdf");
   }
 

@@ -10,6 +10,11 @@ alternar entre pesos y dólares, subir tu logotipo para que aparezca en el PDF y
 cambiar entre modo claro y oscuro. La cotización impresa sale limpia, sin
 referencias a la herramienta: lista para entregar a tu cliente.
 
+**Modelo de uso:** 3 descargas de PDF gratis (después con marca de agua). Pase
+$25 MXN (pago único) o Pro $69 MXN/mes: quitan la marca de agua, permiten
+agregar tu logotipo al PDF y usar el asistente de IA sin límite. Tarifapp no
+cobra comisión por los cobros que recibes de tus clientes.
+
 También puedes crear una cuenta, guardar tu perfil y tu CV, y generar búsquedas
 de empleo comparadas con tu experiencia en LinkedIn, Indeed, OCC y
 Computrabajo. El análisis puede usar IA (opcional) o un motor local por reglas.

@@ -488,7 +488,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     <section class="account-group" aria-labelledby="group-payout">
     <div class="account-group-head">
      <h3 id="group-payout">Cobros y pagos</h3>
-     <p>Guarda tu CLABE para que aparezca en tus cotizaciones y puedas recibir pagos. El PDF incluye un QR/link de pago.</p>
+     <p>Guarda tu CLABE para que aparezca en tus cotizaciones y puedas recibir pagos. El PDF incluye un QR/link de pago para tus clientes.</p>
     </div>
     <div class="account-group-grid">
      <div class="account-field account-field--wide">
@@ -502,20 +502,46 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
      <div class="account-field">
      <label for="payout-clabe">CLABE interbancaria</label>
      <input id="payout-clabe" name="payoutClabe" type="text" inputmode="numeric" maxlength="18" placeholder="18 dígitos" />
-     <small>Tarifapp cobra una comisión del 2% por pago procesado. Con Premium ($69 MXN/mes) la comisión de Tarifapp es 0%.</small>
+     <small>Tarifapp no cobra comisión por los cobros que recibes de tus clientes.</small>
      </div>
+    </div>
+    </section>
+
+    <section class="account-group" aria-labelledby="group-plan">
+    <div class="account-group-head">
+     <h3 id="group-plan">Tu plan</h3>
+     <p>Tienes 3 descargas de PDF gratis. Después, el PDF sale con marca de agua. Elige un plan para quitarla y desbloquear beneficios.</p>
     </div>
     <div class="premium-box">
      <div>
-      <strong>Premium · $69 MXN/mes</strong>
-      <p id="premium-hint">Activa Premium para quitar la comisión del 2% de Tarifapp en tus cobros.</p>
+      <strong id="plan-current-label">Plan gratis</strong>
+      <p id="plan-current-hint">3 PDFs gratis. Luego aparecerá una marca de agua.</p>
      </div>
      <div class="premium-actions">
-      <span class="status-pill" id="premium-status">Sin premium</span>
-      <button class="ghost-btn" type="button" id="premium-btn">Activar Premium</button>
+      <span class="status-pill" id="plan-status">Gratis</span>
      </div>
     </div>
-    <p class="account-note">Los pagos se procesan con Mercado Pago. La dispersión automática a tu CLABE depende de configuración Mercado Pago Connect en producción.</p>
+    <div class="account-group-grid" style="margin-top:0.85rem;">
+     <div class="premium-box">
+      <div>
+       <strong>Pase · $25 MXN (pago único)</strong>
+       <p>Quita la marca de agua, agrega tu logotipo al PDF y usa el asistente de IA sin límite.</p>
+      </div>
+      <div class="premium-actions">
+       <button class="ghost-btn" type="button" id="plan-pass-btn">Comprar pase $25</button>
+      </div>
+     </div>
+     <div class="premium-box">
+      <div>
+       <strong>Pro · $69 MXN/mes</strong>
+       <p>Mismos beneficios que el pase, con cobro mensual. Puedes cancelar cuando quieras.</p>
+      </div>
+      <div class="premium-actions">
+       <button class="ghost-btn" type="button" id="premium-btn">Activar Pro $69/mes</button>
+      </div>
+     </div>
+    </div>
+    <p class="account-note">Los pagos se procesan con Mercado Pago. Tarifapp no guarda datos de tarjeta.</p>
     </section>
 
     <section class="account-group" aria-labelledby="group-search">
@@ -833,6 +859,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   confirmPasswordReset,
   deleteCv,
   createPremiumSubscription,
+  createPlanPassCheckout,
   getRecommendations,
   getSession,
   getToken,
@@ -1058,25 +1085,32 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    "Puedes guardar tu perfil sin participar en la investigación.";
   }
 
+  function renderPlan(profile?: Profile | null): void {
+  const plan = profile?.plan || "free";
+  const active = Boolean(profile?.planActive);
+  const statusEl = document.querySelector<HTMLElement>("#plan-status");
+  const labelEl = document.querySelector<HTMLElement>("#plan-current-label");
+  const hintEl = document.querySelector<HTMLElement>("#plan-current-hint");
+  if (statusEl) statusEl.textContent = active ? (plan === "pro" ? "Pro activo" : "Pase activo") : "Gratis";
+  if (labelEl) labelEl.textContent = active ? (plan === "pro" ? "Plan Pro mensual" : "Pase sin marca de agua") : "Plan gratis";
+  if (hintEl) hintEl.textContent = active
+    ? "Tu plan está activo: PDFs sin marca de agua, logo y asistente de IA sin límite."
+    : "3 PDFs gratis. Luego aparecerá una marca de agua. El asistente de IA tiene 3 mensajes gratis.";
+  try {
+    const raw = localStorage.getItem("tarifa-user");
+    if (raw) {
+      const u = JSON.parse(raw);
+      if (u?.profile) {
+        u.profile.plan = plan; u.profile.planActive = active;
+        localStorage.setItem("tarifa-user", JSON.stringify(u));
+        if (active && (plan === "pass" || plan === "pro")) localStorage.setItem("tarifapp-plan", plan);
+        else localStorage.removeItem("tarifapp-plan");
+      }
+    }
+  } catch {}
+  }
   function updateSubscriptionStatus(isSubscriber: boolean, preapprovalId: string): void {
-  const statusEl = document.querySelector<HTMLElement>("#premium-status");
-  const hintEl = document.querySelector<HTMLElement>("#premium-hint");
-  const buttonEl = document.querySelector<HTMLButtonElement>("#premium-btn");
-  if (statusEl) {
-   statusEl.textContent = isSubscriber ? "Premium activo" : "Sin premium";
-  }
-  if (hintEl) {
-   hintEl.textContent = isSubscriber
-   ? "Premium activo: la comisión del 2% de Tarifapp es 0% en tus cobros."
-   : "Activa Premium para quitar la comisión del 2% de Tarifapp en tus cobros.";
-  }
-  if (buttonEl) {
-   buttonEl.textContent = isSubscriber ? "Premium activo" : "Activar Premium";
-   buttonEl.disabled = isSubscriber;
-  }
-  if (preapprovalId) {
-   buttonEl?.setAttribute("data-preapproval-id", preapprovalId);
-  }
+  renderPlan(currentUser?.profile);
   }
 
   function fillProfile(user: AccountUser): void {
@@ -1645,37 +1679,41 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   }
   });
 
-  const premiumBtn =
-  document.querySelector<HTMLButtonElement>("#premium-btn");
+  const premiumBtn = document.querySelector<HTMLButtonElement>("#premium-btn");
   premiumBtn?.addEventListener("click", async () => {
   if (!currentUser) return;
   premiumBtn.disabled = true;
   const label = premiumBtn.textContent;
-  premiumBtn.textContent = "Creando suscripción…";
-  setStatus(profileStatus, "Creando suscripción Premium…");
+  premiumBtn.textContent = "Abriendo Mercado Pago…";
+  setStatus(profileStatus, "Creando suscripción Pro…");
   try {
    const data = await createPremiumSubscription();
-   if (data.initPoint) {
-   window.location.href = data.initPoint;
-   return;
-   }
-   setStatus(
-   profileStatus,
-   "Suscripción creada. Completa el pago en Mercado Pago.",
-   false,
-   );
-   updateSubscriptionStatus(false, data.preapprovalId);
+   if (data.initPoint) { window.location.href = data.initPoint; return; }
+   setStatus(profileStatus, "Suscripción creada. Completa el pago en Mercado Pago.", false);
   } catch (error) {
-   setStatus(
-   profileStatus,
-   apiErrorText(error, "No pudimos activar Premium."),
-   true,
-   );
+   setStatus(profileStatus, apiErrorText(error, "No pudimos activar Pro."), true);
   } finally {
-   premiumBtn.disabled = currentUser?.profile.mpSubscriber ?? false;
-   premiumBtn.textContent = currentUser?.profile.mpSubscriber
-   ? "Premium activo"
-   : label || "Activar Premium";
+   premiumBtn.disabled = false;
+   premiumBtn.textContent = label || "Activar Pro $69/mes";
+  }
+  });
+
+  const passBtn = document.querySelector<HTMLButtonElement>("#plan-pass-btn");
+  passBtn?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  passBtn.disabled = true;
+  const label = passBtn.textContent;
+  passBtn.textContent = "Abriendo Mercado Pago…";
+  setStatus(profileStatus, "Creando pago del Pase…");
+  try {
+   const data = await createPlanPassCheckout();
+   if (data.initPoint) { window.location.href = data.initPoint; return; }
+   setStatus(profileStatus, "Pago creado. Completa el pago en Mercado Pago.", false);
+  } catch (error) {
+   setStatus(profileStatus, apiErrorText(error, "No pudimos iniciar el pago."), true);
+  } finally {
+   passBtn.disabled = false;
+   passBtn.textContent = label || "Comprar pase $25";
   }
   });
 
