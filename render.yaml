@@ -95,6 +95,8 @@ services:
       - key: MERCADO_PAGO_WEBHOOK_SECRET
         sync: false
       - key: PLATFORM_FEE_PERCENT
-        value: "2"
+        value: "0"
       - key: PREMIUM_PLAN_PRICE_MXN
         value: "69"
+      - key: PLAN_PASS_PRICE_MXN
+        value: "25"
