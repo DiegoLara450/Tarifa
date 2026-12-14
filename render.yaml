@@ -4,7 +4,7 @@ services:
   # base Postgres por cuenta). Cuando haya tráfico real, se puede agregar
   # DATABASE_URL con un Postgres y el backend lo usará automáticamente.
   - type: web
-    name: tarifapp-api
+    name: tarifapp-api-kqfd
     runtime: python
     rootDir: backend
     plan: free
