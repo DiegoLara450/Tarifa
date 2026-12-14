@@ -1016,8 +1016,9 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    ]);
    const payUrl = pay?.payUrl || "";
    const qr = payUrl ? await qrDataUrl(payUrl) : null;
-   // 3 gratis = PDF completo (sin marca). Después: marca de agua y sin logo (beneficio de plan).
-   const pdfLogo = (paid || !shouldWatermark) ? logoDataUrl : null;
+   // El logotipo propio es beneficio de Pase/Pro. En el plan gratis el PDF
+   // usa el encabezado genérico (los primeros 3 sin marca; después con marca).
+   const pdfLogo = paid ? logoDataUrl : null;
    const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
    const pageWidth = 210;
    const margin = 16;
