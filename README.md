@@ -201,12 +201,32 @@ Abre `http://localhost:4321`. Si el backend corre en otro puerto u host, cambia
 6. Copia la URL del servicio (`https://algo.onrender.com`). El servicio actual
   de Tarifapp es `https://tarifapp-api-kqfd.onrender.com`.
 
-El plan gratuito de Render no incluye una base Postgres adicional (el límite es
-una por cuenta), así que `render.yaml` arranca con SQLite dentro del servicio.
-Eso funciona para la calculadora y las pruebas, pero **los datos de cuentas se
-pierden en cada redeploy**. Cuando haya tráfico real, agrega `DATABASE_URL` con
-un Postgres (Render, Neon o Supabase) y el backend lo usará automáticamente;
-después corre `python manage.py migrate` en el build.
+#### Base de datos en producción
+
+El backend usa Postgres cuando existe `DATABASE_URL`; si no existe, cae a SQLite
+local para desarrollo. El servicio de Tarifapp (`tarifapp-api-kqfd`) está
+conectado a una base lógica propia llamada `tarifa` dentro de la única instancia
+Postgres gratuita de la cuenta (`invistudio-db`, región Oregon), usando la URL
+interna de Render y `DATABASE_SSL_REQUIRE=true`. Así las tablas de Tarifapp no se
+mezclan con las de otros proyectos y los datos sobreviven a redeploys y
+reinicios.
+
+`GET /api/health` devuelve `"database": "postgresql"` cuando está usando
+Postgres. El build de Render ejecuta `python manage.py migrate` en cada deploy.
+
+> **Aviso:** la instancia gratuita `invistudio-db` expira el **27 de diciembre de
+> 2026** y Render solo permite una Postgres gratuita por cuenta. Antes de esa
+> fecha hay que migrar a un Postgres permanente (por ejemplo Neon o Supabase
+> gratuitos, o un plan pagado de Render): crea la base, define `DATABASE_URL`
+> con su cadena de conexión externa (con `sslmode=require`), corre las
+> migraciones y mueve los datos con `pg_dump`/`pg_restore`. No se necesita
+> cambiar código.
+
+Para conectar otra base manualmente, define `DATABASE_URL` en **Environment** del
+servicio (por ejemplo la cadena interna
+`postgresql://usuario:password@host-interno:5432/tarifa`) y redespliega. No es
+necesario aprobar el Blueprint pausado: ese Blueprint no reconoce el servicio ya
+creado y crearía un servicio duplicado.
 
 El plan gratuito de Render duerme tras un rato sin tráfico: la primera petición
 puede tardar en despertar. El servicio de Tarifapp tiene health checks

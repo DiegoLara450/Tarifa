@@ -1,8 +1,9 @@
 services:
-  # Backend de Tarifapp. Usa SQLite dentro del servicio para no depender de
-  # una base de datos externa (el plan gratuito de Render limita a una sola
-  # base Postgres por cuenta). Cuando haya tráfico real, se puede agregar
-  # DATABASE_URL con un Postgres y el backend lo usará automáticamente.
+  # Backend de Tarifapp. En producción usa Postgres vía DATABASE_URL (cadena
+  # interna de Render). Si DATABASE_URL no está definida, cae a SQLite local
+  # para desarrollo. El plan gratuito de Render permite una sola instancia
+  # Postgres por cuenta, así que Tarifapp usa su propia base lógica `tarifa`
+  # dentro de la instancia gratuita existente.
   - type: web
     name: tarifapp-api-kqfd
     runtime: python

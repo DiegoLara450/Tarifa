@@ -14,7 +14,7 @@ import requests
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.db import models
+from django.db import connection, models
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
@@ -84,7 +84,14 @@ def index(request: HttpRequest) -> JsonResponse:
 
 @require_GET
 def health(request: HttpRequest) -> JsonResponse:
-  return JsonResponse({"status": "ok", "service": "tarifa-api", "currency": CURRENCY})
+  return JsonResponse(
+    {
+      "status": "ok",
+      "service": "tarifa-api",
+      "currency": CURRENCY,
+      "database": connection.vendor,
+    }
+  )
 
 
 @csrf_exempt
