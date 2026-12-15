@@ -199,3 +199,5 @@ EMAIL_DELIVERY_CONFIGURED = (
     for marker in ("console", "locmem", "dummy", "filebased")
   )
 )
+# El correo promete un enlace válido por 24 horas.
+PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", "86400"))

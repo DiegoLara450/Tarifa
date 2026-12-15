@@ -1923,7 +1923,16 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
 
    void loadFeatures();
 
-   if (getToken()) {
+   const resetMatch = window.location.hash.match(
+    /^#\/reset\/([^/]+)\/([^/]+)$/,
+   );
+   if (resetMatch) {
+    showAuth();
+    showResetConfirm(
+     decodeURIComponent(resetMatch[1]),
+     decodeURIComponent(resetMatch[2]),
+    );
+   } else if (getToken()) {
   void syncSession().then(() => {
    if (paymentReturn && (planParam === "pass" || planParam === "pro")) {
     void refreshPlanAfterCheckout(planParam);
