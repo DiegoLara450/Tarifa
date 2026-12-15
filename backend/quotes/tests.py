@@ -418,3 +418,158 @@ class DailyPassWebhookTests(TestCase):
             self.profile.plan_active_until,
             current_until + timedelta(hours=24),
         )
+
+
+@override_settings(
+    ALLOWED_HOSTS=["testserver"],
+    MERCADO_PAGO_WEBHOOK_SECRET="",
+    MP_ACCESS_TOKEN="test-token",
+)
+class ProSubscriptionWebhookTests(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(username="suscriptor", password="secreto123")
+        self.profile = Profile.objects.create(user=self.user, display_name="Suscriptor")
+        self.preapproval_id = "preapproval-123"
+        self.profile.mp_preapproval_id = self.preapproval_id
+        self.profile.save(update_fields=["mp_preapproval_id", "updated_at"])
+
+    @staticmethod
+    def _json_response(payload):
+        response = Mock(ok=True)
+        response.json.return_value = payload
+        return response
+
+    def _preapproval_payload(self, *, status="authorized", next_payment=None):
+        payload = {
+            "id": self.preapproval_id,
+            "status": status,
+            "external_reference": f"plan:pro:user:{self.user.id}",
+        }
+        if next_payment is not None:
+            payload["next_payment_date"] = next_payment.isoformat()
+        return payload
+
+    def test_authorized_preapproval_activates_pro(self) -> None:
+        next_payment = timezone.now() + timedelta(days=30)
+        with patch(
+            "quotes.views.requests.get",
+            return_value=self._json_response(
+                self._preapproval_payload(next_payment=next_payment)
+            ),
+        ):
+            response = self.client.post(
+                f"/api/webhooks/mercadopago?topic=subscription_preapproval&data.id={self.preapproval_id}",
+                data="{}",
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan, "pro")
+        self.assertTrue(self.profile.mp_subscriber)
+        self.assertEqual(
+            self.profile.plan_active_until,
+            next_payment + timedelta(days=5),
+        )
+
+    def test_authorized_payment_renews_pro_without_double_extension(self) -> None:
+        next_payment = timezone.now() + timedelta(days=30)
+        authorized = {
+            "id": 555,
+            "preapproval_id": self.preapproval_id,
+            "external_reference": f"plan:pro:user:{self.user.id}",
+            "payment": {"status": "approved"},
+        }
+
+        def fake_get(url, **_kwargs):
+            if "/authorized_payments/" in url:
+                return self._json_response(authorized)
+            if "/preapproval/" in url:
+                return self._json_response(
+                    self._preapproval_payload(next_payment=next_payment)
+                )
+            self.fail(f"URL inesperada: {url}")
+
+        with patch("quotes.views.requests.get", side_effect=fake_get):
+            for _ in range(2):
+                response = self.client.post(
+                    "/api/webhooks/mercadopago?topic=subscription_authorized_payment&data.id=555",
+                    data="{}",
+                    content_type="application/json",
+                )
+                self.assertEqual(response.status_code, 200)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan, "pro")
+        self.assertTrue(self.profile.mp_subscriber)
+        self.assertEqual(
+            self.profile.plan_active_until,
+            next_payment + timedelta(days=5),
+        )
+
+    def test_cancelled_preapproval_revokes_pro(self) -> None:
+        self.profile.plan = "pro"
+        self.profile.mp_subscriber = True
+        self.profile.plan_active_until = timezone.now() + timedelta(days=10)
+        self.profile.save(
+            update_fields=["plan", "mp_subscriber", "plan_active_until", "updated_at"]
+        )
+        with patch(
+            "quotes.views.requests.get",
+            return_value=self._json_response(
+                self._preapproval_payload(status="cancelled")
+            ),
+        ):
+            response = self.client.post(
+                f"/api/webhooks/mercadopago?topic=subscription_preapproval&data.id={self.preapproval_id}",
+                data="{}",
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan, "free")
+        self.assertFalse(self.profile.mp_subscriber)
+        self.assertIsNone(self.profile.plan_active_until)
+
+    def test_preapproval_maps_by_external_reference(self) -> None:
+        self.profile.mp_preapproval_id = ""
+        self.profile.save(update_fields=["mp_preapproval_id", "updated_at"])
+        next_payment = timezone.now() + timedelta(days=30)
+        with patch(
+            "quotes.views.requests.get",
+            return_value=self._json_response(
+                self._preapproval_payload(next_payment=next_payment)
+            ),
+        ):
+            self.client.post(
+                f"/api/webhooks/mercadopago?topic=subscription_preapproval&data.id={self.preapproval_id}",
+                data="{}",
+                content_type="application/json",
+            )
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.mp_preapproval_id, self.preapproval_id)
+        self.assertEqual(self.profile.plan, "pro")
+        self.assertTrue(self.profile.mp_subscriber)
+
+    def test_rejected_authorized_payment_does_not_extend(self) -> None:
+        current_until = timezone.now() + timedelta(days=10)
+        self.profile.plan = "pro"
+        self.profile.mp_subscriber = True
+        self.profile.plan_active_until = current_until
+        self.profile.save(
+            update_fields=["plan", "mp_subscriber", "plan_active_until", "updated_at"]
+        )
+        authorized = {
+            "id": 556,
+            "preapproval_id": self.preapproval_id,
+            "payment": {"status": "rejected"},
+        }
+        with patch(
+            "quotes.views.requests.get",
+            return_value=self._json_response(authorized),
+        ):
+            self.client.post(
+                "/api/webhooks/mercadopago?topic=subscription_authorized_payment&data.id=556",
+                data="{}",
+                content_type="application/json",
+            )
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan_active_until, current_until)

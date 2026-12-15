@@ -17,6 +17,7 @@ from django.core.cache import cache
 from django.db import connection, models
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 from rest_framework.authentication import TokenAuthentication
@@ -373,6 +374,124 @@ def get_payment_link(request: HttpRequest, token: str) -> JsonResponse:
   })
 
 
+def _mp_api_get(path: str) -> dict[str, Any] | None:
+  """Consulta la API de Mercado Pago; devuelve None si no se puede confirmar."""
+  token = getattr(settings, "MP_ACCESS_TOKEN", "")
+  if not token:
+    return None
+  try:
+    resp = requests.get(
+      f"https://api.mercadopago.com{path}",
+      headers=_mp_headers(token),
+      timeout=15,
+    )
+  except Exception:
+    logger.exception("No se pudo consultar Mercado Pago: %s", path)
+    return None
+  if not resp.ok:
+    logger.warning("Mercado Pago %s: %s %s", path, resp.status_code, resp.text[:300])
+    return None
+  try:
+    data = resp.json()
+  except ValueError:
+    return None
+  return data if isinstance(data, dict) else None
+
+
+def _mp_datetime(value: Any):
+  if not value:
+    return None
+  parsed = parse_datetime(str(value))
+  if parsed is None:
+    return None
+  if timezone.is_naive(parsed):
+    parsed = timezone.make_aware(parsed, timezone.get_current_timezone())
+  return parsed
+
+
+def _pro_active_until(preapproval: dict[str, Any]):
+  """Cubre el periodo pagado y deja 5 días de margen para el siguiente cobro."""
+  next_payment = _mp_datetime(preapproval.get("next_payment_date"))
+  if next_payment:
+    until = next_payment + timezone.timedelta(days=5)
+    if until > timezone.now():
+      return until
+  return timezone.now() + timezone.timedelta(days=35)
+
+
+def _apply_preapproval(profile: Profile, preapproval: dict[str, Any]) -> None:
+  status = str(preapproval.get("status") or "")
+  if status == "authorized":
+    plan = "pro"
+    subscriber = True
+    until = _pro_active_until(preapproval)
+  elif status in {"cancelled", "paused"}:
+    plan = "free"
+    subscriber = False
+    until = None
+  else:
+    return
+  profile.plan = plan
+  profile.mp_subscriber = subscriber
+  profile.plan_active_until = until
+  profile.save(
+    update_fields=["plan", "mp_subscriber", "plan_active_until", "updated_at"]
+  )
+
+
+def _profile_for_preapproval(
+  preapproval_id: str, preapproval: dict[str, Any]
+) -> Profile | None:
+  profile = Profile.objects.filter(mp_preapproval_id=preapproval_id).first()
+  if profile:
+    return profile
+  external_reference = str(preapproval.get("external_reference") or "")
+  if not external_reference.startswith("plan:pro:user:"):
+    return None
+  try:
+    user_id = int(external_reference.split(":")[3])
+  except (IndexError, ValueError):
+    return None
+  profile = Profile.objects.filter(user_id=user_id).first()
+  if profile and not profile.mp_preapproval_id:
+    profile.mp_preapproval_id = preapproval_id
+    profile.save(update_fields=["mp_preapproval_id", "updated_at"])
+  return profile
+
+
+def _sync_preapproval(preapproval_id: str) -> None:
+  preapproval = _mp_api_get(f"/preapproval/{preapproval_id}")
+  if not preapproval:
+    return
+  profile = _profile_for_preapproval(preapproval_id, preapproval)
+  if profile:
+    _apply_preapproval(profile, preapproval)
+
+
+def _sync_authorized_payment(data_id: str) -> None:
+  """Renueva Pro con cada cobro mensual aprobado de la suscripción."""
+  authorized = _mp_api_get(f"/authorized_payments/{data_id}")
+  if not authorized:
+    return
+  preapproval_id = str(authorized.get("preapproval_id") or "")
+  if not preapproval_id:
+    return
+  payment = authorized.get("payment") or {}
+  payment_status = str(payment.get("status") or "")
+  if payment_status == "approved":
+    _sync_preapproval(preapproval_id)
+    return
+  if payment_status in {"refunded", "charged_back"}:
+    profile = Profile.objects.filter(mp_preapproval_id=preapproval_id).first()
+    if profile:
+      profile.plan = "free"
+      profile.mp_subscriber = False
+      profile.plan_active_until = None
+      profile.save(
+        update_fields=["plan", "mp_subscriber", "plan_active_until", "updated_at"]
+      )
+
+
 @csrf_exempt
 @require_POST
 def mercadopago_webhook(request: HttpRequest) -> JsonResponse:
@@ -400,8 +519,15 @@ def mercadopago_webhook(request: HttpRequest) -> JsonResponse:
   topic = request.GET.get("topic") or payload.get("type") or payload.get("action") or ""
   data_id = (request.GET.get("data.id") or request.GET.get("id") or (payload.get("data") or {}).get("id") or "")
 
-  # Marcar pago aprobado (best-effort)
-  if "payment" in str(topic) and data_id and getattr(settings, "MP_ACCESS_TOKEN", ""):
+  topic_text = str(topic).lower()
+
+  # Primero suscripciones: "subscription_authorized_payment" también contiene
+  # la palabra "payment" y no debe consultarse como un pago suelto.
+  if "authorized_payment" in topic_text and data_id:
+    _sync_authorized_payment(str(data_id))
+  elif "preapproval" in topic_text and data_id:
+    _sync_preapproval(str(data_id))
+  elif "payment" in topic_text and data_id and getattr(settings, "MP_ACCESS_TOKEN", ""):
     try:
       resp = requests.get(
         f"https://api.mercadopago.com/v1/payments/{data_id}",
@@ -439,32 +565,6 @@ def mercadopago_webhook(request: HttpRequest) -> JsonResponse:
           )
     except Exception:
       logger.exception("Error consultando pago MP")
-
-  # Preapproval (suscripción premium) - se confirma por webhook
-  if "preapproval" in str(topic):
-    preapproval_id = str(data_id or "")
-    if preapproval_id:
-      # Si no tenemos token de plataforma, no podemos consultar estado; dejamos registro mínimo.
-      status = ""
-      if getattr(settings, "MP_ACCESS_TOKEN", ""):
-        try:
-          r = requests.get(
-            f"https://api.mercadopago.com/preapproval/{preapproval_id}",
-            headers=_mp_headers(settings.MP_ACCESS_TOKEN),
-            timeout=15,
-          )
-          if r.ok:
-            status = str(r.json().get("status") or "")
-        except Exception:
-          logger.exception("Error consultando preapproval MP")
-      if status == "authorized":
-        Profile.objects.filter(mp_preapproval_id=preapproval_id).update(
-          mp_subscriber=True, plan="pro", plan_active_until=timezone.now() + timezone.timedelta(days=35)
-        )
-      elif status in {"cancelled", "paused"}:
-        Profile.objects.filter(mp_preapproval_id=preapproval_id).update(
-          mp_subscriber=False, plan="free", plan_active_until=None
-        )
 
   return JsonResponse({"ok": True})
 
