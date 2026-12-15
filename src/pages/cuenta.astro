@@ -489,28 +489,6 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     </div>
     </section>
 
-    <section class="account-group" aria-labelledby="group-payout">
-    <div class="account-group-head">
-     <h3 id="group-payout">Cobros y pagos</h3>
-     <p>Guarda tu CLABE para que aparezca en tus cotizaciones y puedas recibir pagos. El PDF incluye un QR/link de pago para tus clientes.</p>
-    </div>
-    <div class="account-group-grid">
-     <div class="account-field account-field--wide">
-     <label for="payout-holder">Titular de la cuenta</label>
-     <input id="payout-holder" name="payoutHolderName" type="text" placeholder="Nombre del titular" />
-     </div>
-     <div class="account-field">
-     <label for="payout-bank">Banco (opcional)</label>
-     <input id="payout-bank" name="payoutBankName" type="text" placeholder="Ej. BBVA, Banorte" />
-     </div>
-     <div class="account-field">
-     <label for="payout-clabe">CLABE interbancaria</label>
-     <input id="payout-clabe" name="payoutClabe" type="text" inputmode="numeric" maxlength="18" placeholder="18 dígitos" />
-     <small>Tarifapp no cobra comisión por los cobros que recibes de tus clientes.</small>
-     </div>
-    </div>
-    </section>
-
     <section class="account-group" aria-labelledby="group-plan">
     <div class="account-group-head">
      <h3 id="group-plan">Tu plan</h3>
@@ -1212,9 +1190,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   set("desiredLocation", profile.desiredLocation || "");
   set("salaryMin", profile.salaryMin ? String(profile.salaryMin) : "");
   set("availability", profile.availability || "inmediata");
-  set("payoutHolderName", profile.payoutHolderName || "");
-  set("payoutBankName", profile.payoutBankName || "");
-  set("payoutClabe", profile.payoutClabe || "");
+
   const cost = profile.operatingCost;
   set("costSoftware", cost.software ? String(cost.software) : "");
   set("costEquipment", cost.equipment ? String(cost.equipment) : "");
@@ -1646,9 +1622,6 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    displayName: String(data.get("displayName") || ""),
    headline: String(data.get("headline") || ""),
    location: String(data.get("location") || ""),
-   payoutHolderName: String(data.get("payoutHolderName") || ""),
-   payoutBankName: String(data.get("payoutBankName") || ""),
-   payoutClabe: String(data.get("payoutClabe") || ""),
    bio: String(data.get("bio") || ""),
    skills: String(data.get("skills") || "")
     .split(",")

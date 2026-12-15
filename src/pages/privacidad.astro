@@ -203,17 +203,18 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     No enviamos tu nombre, correo, teléfono, IP, logotipo ni archivos.
    </li>
    <li>
-    La búsqueda se hace con proveedores externos (Tavily o Brave) y el
-    resumen puede generarse con un modelo de lenguaje (OpenAI o
-    compatible).
+    Si hay proveedor externo configurado (Tavily o Brave), la búsqueda
+    se hace ahí; el resumen puede generarse con un modelo de lenguaje.
+    Si no lo hay, usamos un conjunto local de fuentes oficiales y no
+    enviamos el brief a terceros.
    </li>
    <li>
     El resultado es orientativo y no es asesoría jurídica. Las fuentes
     se citan en el PDF para que puedas verificarlas.
    </li>
    <li>
-    Si el servicio no está configurado o no hay fuentes disponibles, la
-    sección se omite y la cotización funciona igual.
+    Si no hay fuentes disponibles, la sección se omite y la cotización
+    funciona igual.
    </li>
    </ul>
   </section>
