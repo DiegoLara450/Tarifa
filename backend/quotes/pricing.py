@@ -85,6 +85,26 @@ PROJECTS: dict[str, dict[str, Any]] = {
     "planos-fabricacion": {"label": "Planos para fabricación", "hours": 16},
     "analisis-ergonomico": {"label": "Análisis ergonómico", "hours": 14},
     "investigacion-usuarios": {"label": "Investigación con usuarios", "hours": 12},
+    # Escritura y edición
+    "relato-cuento": {"label": "Relato / cuento por encargo", "hours": 16},
+    "articulo-editorial": {"label": "Artículo / nota editorial", "hours": 10},
+    "correccion-estilo": {"label": "Corrección de estilo", "hours": 12},
+    "edicion-manuscrito": {"label": "Edición de manuscrito / libro", "hours": 60},
+    "guion-literario": {"label": "Guion literario (cine o teatro)", "hours": 40},
+    # Artes visuales
+    "pintura-obra": {"label": "Pintura / obra original", "hours": 24},
+    "mural": {"label": "Mural / intervención en espacio", "hours": 32},
+    "escultura": {"label": "Escultura / pieza física", "hours": 36},
+    "grabado-serie": {"label": "Grabado / serigrafía (serie)", "hours": 16},
+    "instalacion-artistica": {"label": "Instalación artística", "hours": 40},
+    "retrato-encargo": {"label": "Retrato por encargo", "hours": 12},
+    # Artes escénicas
+    "actuacion-escena": {"label": "Actuación en escena", "hours": 20},
+    "coreografia": {"label": "Coreografía / montaje dancístico", "hours": 30},
+    "direccion-escenica": {"label": "Dirección escénica", "hours": 36},
+    "clase-teatro": {"label": "Clase de teatro (por ciclo)", "hours": 12},
+    "clase-danza": {"label": "Clase de danza (por ciclo)", "hours": 12},
+    "performance": {"label": "Performance / intervención", "hours": 14},
     # Otra
     "proyecto-general": {"label": "Proyecto general", "hours": 16},
     "consultoria": {"label": "Consultoría / asesoría", "hours": 6},
@@ -176,6 +196,21 @@ EXTRAS: dict[str, dict[str, Any]] = {
     "ficha-tecnica": {"label": "Ficha técnica del producto", "hours": 5},
     "materialidad-producto": {"label": "Estudio de materiales", "hours": 6},
     "busqueda-proveedores": {"label": "Búsqueda de proveedores / cotización", "hours": 4},
+    # Escritura y edición
+    "investigacion-editorial": {"label": "Investigación documental", "hours": 6},
+    "lectura-critica": {"label": "Lectura editorial / informe de lectura", "hours": 8},
+    "adaptacion-texto": {"label": "Adaptación / versión corta", "hours": 6},
+    "sinopsis-texto": {"label": "Sinopsis / propuesta editorial", "hours": 4},
+    # Artes visuales
+    "boceto-previo": {"label": "Bocetos / propuestas previas", "hours": 4},
+    "serie-piezas": {"label": "Serie adicional de piezas", "hours": 12},
+    "enmarcado-entrega": {"label": "Enmarcado y entrega", "hours": 3},
+    "documentacion-obra": {"label": "Registro fotográfico de la obra", "hours": 4},
+    # Artes escénicas
+    "ensayo-extra": {"label": "Ensayos adicionales", "hours": 6},
+    "vestuario-escenico": {"label": "Vestuario / utilería", "hours": 8},
+    "montaje-tecnico": {"label": "Montaje técnico / iluminación", "hours": 8},
+    "funciones-extra": {"label": "Funciones adicionales", "hours": 10},
     # Otra
     "asesoria-extra": {"label": "Asesoría extra", "hours": 4},
     "presentacion": {"label": "Presentación / entregable", "hours": 4},

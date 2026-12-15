@@ -45,3 +45,37 @@ services:
         value: "25"
       - key: PLAN_PASS_DURATION_HOURS
         value: "24"
+      # Secretos: se cargan solo en el panel de Render (Environment), nunca en
+      # el repo. `sync: false` hace que Render no los sobrescriba desde aquí.
+      - key: MP_ACCESS_TOKEN
+        sync: false
+      - key: MERCADO_PAGO_WEBHOOK_SECRET
+        sync: false
+      - key: MP_WEBHOOK_URL
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_USE_TLS
+        value: "true"
+      - key: EMAIL_BACKEND
+        value: "django.core.mail.backends.smtp.EmailBackend"
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: BRAVE_SEARCH_API_KEY
+        sync: false
+      - key: LEGAL_LLM_API_KEY
+        sync: false
+      - key: LEGAL_LLM_BASE_URL
+        sync: false
+      - key: LEGAL_LLM_MODEL
+        sync: false
+      - key: INSIGHTS_TOKEN
+        sync: false

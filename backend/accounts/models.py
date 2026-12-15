@@ -17,6 +17,9 @@ class Profile(models.Model):
         ("musica", "Música y audio"),
         ("animacion-3d", "Animación y 3D"),
         ("diseno-industrial", "Diseño industrial"),
+        ("escritura", "Escritura y edición"),
+        ("artes-visuales", "Artes visuales"),
+        ("artes-escenicas", "Artes escénicas"),
         ("otra", "Otra carrera creativa"),
     ]
 

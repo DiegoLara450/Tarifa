@@ -117,6 +117,36 @@ class PricingTests(SimpleTestCase):
         with self.assertRaises(QuoteValidationError):
             calculate_quote({**BASE_PAYLOAD, "extraRounds": 9})
 
+    def test_todo_el_catalogo_calcula(self) -> None:
+        from .pricing import EXTRAS, PROJECTS
+
+        base = {
+            "experience": "intermedio",
+            "complexity": "media",
+            "urgency": "normal",
+            "rights": "local",
+            "client": "emprendimiento",
+            "extraRounds": 0,
+            "invoice": False,
+        }
+        for project_key, project in PROJECTS.items():
+            with self.subTest(project=project_key):
+                result = calculate_quote(
+                    {**base, "projectType": project_key, "extras": []}
+                )
+                self.assertEqual(result["hours"]["project"], project["hours"])
+                self.assertEqual(result["labels"]["projectType"], project["label"])
+        for extra_key in EXTRAS:
+            with self.subTest(extra=extra_key):
+                result = calculate_quote(
+                    {
+                        **base,
+                        "projectType": "proyecto-general",
+                        "extras": [extra_key],
+                    }
+                )
+                self.assertGreater(result["hours"]["extras"], 0)
+
 
 @override_settings(ALLOWED_HOSTS=["testserver"])
 class EndpointTests(TestCase):

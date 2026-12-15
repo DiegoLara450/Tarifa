@@ -4,8 +4,12 @@ from pathlib import Path
 
 import dj_database_url
 from corsheaders.defaults import default_headers
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR.parent / ".env")
 
 # Durante `manage.py test` apagamos límites y otros efectos que dependen de
 # infraestructura para que la suite sea determinista.
