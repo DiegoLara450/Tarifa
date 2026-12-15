@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -490,6 +491,23 @@ class AccountApiTests(TestCase):
     self.assertEqual(CV.objects.count(), 0)
     self.assertEqual(OperatingCost.objects.count(), 0)
     self.assertEqual(ContactMessage.objects.count(), 0)
+
+  @override_settings(RATELIMIT_ENABLE=True)
+  def test_contact_rate_limit_returns_429(self) -> None:
+    cache.clear()
+    try:
+      statuses = [
+        self.post_json(
+          "/api/contact",
+          {"email": "no-es-correo", "message": "corto"},
+        ).status_code
+        for _ in range(11)
+      ]
+    finally:
+      cache.clear()
+
+    self.assertEqual(statuses[:10], [400] * 10)
+    self.assertEqual(statuses[10], 429)
 
   @override_settings(MP_ACCESS_TOKEN="mp-token")
   def test_delete_account_cancels_mp_preapproval(self) -> None:
