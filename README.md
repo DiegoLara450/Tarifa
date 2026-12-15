@@ -220,7 +220,9 @@ compra rotos.
 - **Correo:** el backend de consola no envía correos reales. Para recuperación
   de contraseña define `EMAIL_BACKEND` SMTP, `EMAIL_HOST`, `EMAIL_HOST_USER`,
   `EMAIL_HOST_PASSWORD` y `DEFAULT_FROM_EMAIL`. Sin correo configurado, la API
-  responde con un mensaje claro en vez de fingir que envió el enlace.
+  responde con un mensaje claro en vez de fingir que envió el enlace. El enlace
+  del correo abre `https://tu-sitio/cuenta#/reset/<uid>/<token>` y vence en 24
+  horas (`PASSWORD_RESET_TIMEOUT=86400`).
 
 #### Base de datos en producción
 
@@ -267,6 +269,41 @@ Si Netlify compila sin `PUBLIC_API_URL`, el frontend usa
 apuntar a `localhost` (en un teléfono, `localhost` es el propio teléfono y
 Safari muestra «Load failed»). Si Render cambia la URL del servicio, actualiza
 `src/lib/api.ts` o define `PUBLIC_API_URL` en Netlify y vuelve a desplegar.
+
+### Dominio propio
+
+El sitio ya funciona en `https://tretch.netlify.app`. Para usar un dominio
+propio:
+
+1. Compra el dominio. Precios de referencia al 15 de diciembre de 2026:
+  `tarifapp.mx` ~USD 35.57 el primer año (renovación ~41.23),
+  `tarifapp.com.mx` ~USD 11.33 (renovación ~23.32) y `tarifapp.app` ~USD 8.75
+  (renovación ~14.93). `tarifapp.com` ya está registrado por un tercero.
+2. En Netlify entra a **Domain management → Add a domain**. Lo más simple es
+  usar los nameservers de Netlify y copiarlos en el registrador; si prefieres
+  DNS externo, crea el registro que Netlify indique para la raíz y un `CNAME`
+  para `www`.
+3. En Render → **Environment** cambia `PUBLIC_SITE_URL` al dominio nuevo y
+  agrega el dominio a `CORS_ALLOWED_ORIGINS` (con y sin `www`). Guarda y
+  redespliega el backend.
+4. En Netlify → **Environment variables** cambia `PUBLIC_SITE_URL` al dominio
+  nuevo y vuelve a desplegar el frontend.
+5. Verifica HTTPS, la redirección de `www` al dominio principal y que Mercado
+  Pago regrese a `https://tudominio/cuenta?plan=pro&pago=mp`. El `back_url` se
+  arma con `PUBLIC_SITE_URL`, no está fijo en el código.
+6. Cuando configures correo, usa `DEFAULT_FROM_EMAIL=Tarifapp
+  <noreply@tudominio>` y agrega los registros SPF/DKIM/DMARC del proveedor.
+
+### Antes de abrir al público
+
+- Migrar la base gratuita `invistudio-db` antes del **27 de diciembre de 2026**
+  (ver aviso arriba) o agregar método de pago en Render.
+- Configurar un proveedor SMTP para activar la recuperación de contraseña.
+- Configurar `MERCADO_PAGO_WEBHOOK_SECRET` con la clave del panel de Mercado
+  Pago. Sin ella el webhook no valida HMAC, aunque siempre reconfirma el pago
+  contra la API de Mercado Pago antes de activar un plan.
+- Hacer una compra real pequeña (Pase de $25) y confirmar la activación, el PDF
+  sin marca de agua y el registro en la cuenta.
 
 ## Precios
 
