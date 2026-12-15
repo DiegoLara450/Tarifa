@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /cuenta
+Disallow: /soporte
 
 # Tarifapp · calculadora de honorarios y perfil profesional

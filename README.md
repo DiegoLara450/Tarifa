@@ -309,8 +309,15 @@ Para leer y marcar los mensajes:
 3. Si configuras SMTP, agrega `CONTACT_EMAIL=tu-correo@dominio` para recibir
    también un aviso por correo con `Reply-To` del remitente.
 
-Los mensajes se conservan hasta 24 meses después de cerrar el caso, según el
-aviso de privacidad.
+Los mensajes se conservan hasta 24 meses. Para aplicar ese plazo ejecuta de
+vez en cuando (o programa un cron) contra la base de producción:
+
+```sh
+DATABASE_URL='postgresql://...' backend/.venv/bin/python \
+  backend/manage.py purge_contact_messages --days 730
+```
+
+Usa `--dry-run` para revisar cuántos se borrarían antes de ejecutarlo.
 
 ### Respaldos
 

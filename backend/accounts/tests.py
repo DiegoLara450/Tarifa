@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
+from datetime import timedelta
 from pathlib import Path
 
 from django.contrib.auth.models import User
@@ -10,6 +11,7 @@ from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from accounts.models import CV, ContactMessage, OperatingCost
 
@@ -487,6 +489,22 @@ class AccountApiTests(TestCase):
     self.assertEqual(CV.objects.count(), 0)
     self.assertEqual(OperatingCost.objects.count(), 0)
     self.assertEqual(ContactMessage.objects.count(), 0)
+
+  def test_purge_contact_messages_respects_cutoff(self) -> None:
+    old = ContactMessage.objects.create(
+      email="viejo@example.com", message="Mensaje viejo que ya cumplió su plazo."
+    )
+    ContactMessage.objects.filter(pk=old.pk).update(
+      created_at=timezone.now() - timedelta(days=800)
+    )
+    recent = ContactMessage.objects.create(
+      email="nuevo@example.com", message="Mensaje reciente que debe conservarse."
+    )
+
+    call_command("purge_contact_messages", days=730, verbosity=0)
+
+    self.assertFalse(ContactMessage.objects.filter(pk=old.pk).exists())
+    self.assertTrue(ContactMessage.objects.filter(pk=recent.pk).exists())
 
   @override_settings(INSIGHTS_TOKEN="soporte-test")
   def test_contact_form_stores_message_and_is_listed_with_token(self) -> None:

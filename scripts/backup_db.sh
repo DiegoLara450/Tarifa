@@ -30,5 +30,6 @@ OUT="$ROOT/backups/tarifapp-$LABEL-$STAMP-$$.json.gz"
 .venv/bin/python manage.py backup_data | gzip > "$OUT"
 
 chmod 600 "$OUT"
+find "$ROOT/backups" -name 'tarifapp-*.json.gz' -type f -mtime +30 -delete
 echo "Respaldo creado: $OUT"
 echo "Tamaño: $(du -h "$OUT" | cut -f1)"

@@ -372,7 +372,7 @@ def _insights_token(request: HttpRequest) -> str:
 
 @csrf_exempt
 @require_POST
-@ratelimit_json("5/h")
+@ratelimit_json("10/h")
 def contact(request: HttpRequest) -> JsonResponse:
   """Formulario público de contacto. Guarda el mensaje y avisa por correo."""
   data, error = _json_body(request)
