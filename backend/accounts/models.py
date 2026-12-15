@@ -13,6 +13,10 @@ class Profile(models.Model):
         ("fotografia", "Fotografía / video"),
         ("programacion", "Programación / web"),
         ("mercadotecnia", "Mercadotecnia / contenido"),
+        ("audiovisual", "Producción audiovisual"),
+        ("musica", "Música y audio"),
+        ("animacion-3d", "Animación y 3D"),
+        ("diseno-industrial", "Diseño industrial"),
         ("otra", "Otra carrera creativa"),
     ]
 

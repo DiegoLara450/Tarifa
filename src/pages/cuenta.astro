@@ -390,8 +390,12 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
       <option value="arquitectura">Arquitectura / interiorismo</option>
       <option value="fotografia">Fotografía / video</option>
       <option value="programacion">Programación / web</option>
-      <option value="mercadotecnia">Mercadotecnia / contenido</option>
-      <option value="otra">Otra carrera creativa</option>
+       <option value="mercadotecnia">Mercadotecnia / contenido</option>
+       <option value="audiovisual">Producción audiovisual</option>
+       <option value="musica">Música y audio</option>
+       <option value="animacion-3d">Animación y 3D</option>
+       <option value="diseno-industrial">Diseño industrial</option>
+       <option value="otra">Otra carrera creativa</option>
      </select>
      <small>Esto personaliza las sugerencias y ejemplos de tu perfil.</small>
      </div>
@@ -525,7 +529,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
      <div class="premium-box">
       <div>
        <strong>Pase diario · $25 MXN (24 horas)</strong>
-       <p>Válido por 24 horas desde tu pago: quita la marca de agua, agrega tu logotipo al PDF y usa el asistente de IA sin límite. Para renovarlo, lo compras de nuevo.</p>
+       <p>Válido por 24 horas desde tu pago: quita la marca de agua y agrega tu logotipo al PDF. Para renovarlo, lo compras de nuevo.</p>
       </div>
       <div class="premium-actions">
        <button class="ghost-btn" type="button" id="plan-pass-btn">Comprar pase diario $25</button>
@@ -906,6 +910,10 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    "fotografia": {headline:"Ej. Fotógrafo · producto y eventos sociales", skills:"fotografía de producto, edición, iluminación, video", tools:"Lightroom, Photoshop, Premiere, Capture One", roles:"Fotógrafo, editor de video, creador de contenido", skillsHint:"Ejemplos: retoque, iluminación, video, color.", toolsHint:"Ejemplos: Lightroom, Photoshop, Premiere.", rolesHint:"Ejemplos: fotógrafo de producto, editor de video."},
    "programacion": {headline:"Ej. Desarrollador web · front-end y landing pages", skills:"HTML, CSS, JavaScript, React, APIs", tools:"VS Code, GitHub, Figma, Node.js", roles:"Desarrollador web, front-end junior, programador freelance", skillsHint:"Ejemplos: JavaScript, APIs, bases de datos, UI.", toolsHint:"Ejemplos: VS Code, Git, React, Node.js.", rolesHint:"Ejemplos: desarrollador front-end, web developer."},
    "mercadotecnia": {headline:"Ej. Marketer digital · contenido y campañas", skills:"copywriting, estrategia de contenido, pauta digital, analítica", tools:"Meta Ads, Google Analytics, Canva, Excel", roles:"Community manager, analista de marketing, creador de contenido", skillsHint:"Ejemplos: SEO, copy, pauta, estrategia.", toolsHint:"Ejemplos: Meta Ads, Analytics, Canva.", rolesHint:"Ejemplos: community manager, marketer digital."},
+   "audiovisual": {headline:"Ej. Productor audiovisual · video corporativo y comerciales", skills:"guion, dirección, edición de video, color", tools:"Premiere, DaVinci Resolve, After Effects", roles:"Productor audiovisual, editor de video, realizador", skillsHint:"Ejemplos: edición, color, dirección, producción.", toolsHint:"Ejemplos: Premiere, DaVinci, After Effects.", rolesHint:"Ejemplos: productor audiovisual, editor de video."},
+   "musica": {headline:"Ej. Productor musical · pistas y mezcla", skills:"producción musical, mezcla, mastering, diseño sonoro", tools:"Ableton Live, FL Studio, Logic Pro, Pro Tools", roles:"Productor musical, ingeniero de mezcla, diseñador sonoro", skillsHint:"Ejemplos: composición, mezcla, mastering, grabación.", toolsHint:"Ejemplos: Ableton, FL Studio, Logic, Pro Tools.", rolesHint:"Ejemplos: productor musical, mezclador, sonidista."},
+   "animacion-3d": {headline:"Ej. Animador 3D · motion graphics y renders", skills:"animación 2D/3D, modelado, rigging, render", tools:"Blender, Cinema 4D, Maya, After Effects", roles:"Animador 3D, modelador, artista de motion graphics", skillsHint:"Ejemplos: modelado, animación, texturizado, render.", toolsHint:"Ejemplos: Blender, Cinema 4D, Maya.", rolesHint:"Ejemplos: animador 3D, modelador, motion designer."},
+   "diseno-industrial": {headline:"Ej. Diseñador industrial · producto y prototipos", skills:"diseño de producto, CAD, prototipado, ergonomía", tools:"SolidWorks, Fusion 360, Rhino, KeyShot", roles:"Diseñador industrial, modelador CAD, prototipista", skillsHint:"Ejemplos: CAD, bocetaje, prototipos, materiales.", toolsHint:"Ejemplos: SolidWorks, Fusion 360, Rhino.", rolesHint:"Ejemplos: diseñador industrial, modelador de producto."},
    "otra": {headline:"Ej. Profesional creativo · proyectos freelance", skills:"comunicación, gestión de proyectos, creatividad", tools:"Notion, Google Workspace, Canva", roles:"Asistente creativo, freelancer, consultor", skillsHint:"Escribe tus habilidades principales separadas por comas.", toolsHint:"Escribe las herramientas que usas separadas por comas.", rolesHint:"Escribe los roles que te interesan separados por comas."}
   };
 
@@ -1095,9 +1103,9 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    if (labelEl) labelEl.textContent = active ? (plan === "pro" ? "Plan Pro mensual" : "Pase diario (24 horas)") : "Plan gratis";
    if (hintEl) hintEl.textContent = active
     ? (plan === "pass" && profile?.planActiveUntil
-      ? `Vigente hasta el ${new Date(profile.planActiveUntil).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}. PDFs sin marca de agua, logo y asistente de IA sin límite.`
-      : "Tu plan está activo: PDFs sin marca de agua, logo y asistente de IA sin límite.")
-    : "3 PDFs gratis. Luego aparecerá una marca de agua. El asistente de IA tiene 3 mensajes gratis.";
+      ? `Vigente hasta el ${new Date(profile.planActiveUntil).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}. PDFs sin marca de agua y con tu logotipo.`
+      : "Tu plan está activo: PDFs sin marca de agua y con tu logotipo.")
+    : "3 PDFs gratis. Luego aparecerá una marca de agua.";
   try {
     const raw = localStorage.getItem("tarifa-user");
     if (raw) {

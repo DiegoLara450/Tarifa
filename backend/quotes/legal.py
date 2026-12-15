@@ -72,7 +72,6 @@ def legal_review_is_configured() -> bool:
 def _llm_config() -> tuple[str, str, str] | None:
     api_key = (
         getattr(settings, "LEGAL_LLM_API_KEY", "")
-        or getattr(settings, "STRANDS_API_KEY", "")
         or os.getenv("JOBS_AI_API_KEY")
         or os.getenv("OPENAI_API_KEY")
         or ""
@@ -82,13 +81,11 @@ def _llm_config() -> tuple[str, str, str] | None:
 
     base_url = (
         getattr(settings, "LEGAL_LLM_BASE_URL", "")
-        or getattr(settings, "STRANDS_BASE_URL", "")
         or os.getenv("JOBS_AI_BASE_URL")
         or "https://api.openai.com/v1"
     ).strip().rstrip("/")
     model = (
         getattr(settings, "LEGAL_LLM_MODEL", "")
-        or getattr(settings, "STRANDS_MODEL", "")
         or os.getenv("JOBS_AI_MODEL")
         or "gpt-4o-mini"
     ).strip()

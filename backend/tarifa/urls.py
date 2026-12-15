@@ -25,6 +25,5 @@ urlpatterns = [
     path("api/quotes/save", quote_views.save_quote),
     path("api/quotes/saved", quote_views.list_saved_quotes),
     path("api/quotes/export", quote_views.export_saved_quotes),
-    path("api/quotes/agent", quote_views.quote_agent_chat),
     path("api/quotes/legal", quote_views.legal_review),
 ]

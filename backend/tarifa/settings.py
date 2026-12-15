@@ -118,15 +118,6 @@ else:
 # Analítica anónima de cotizaciones. Se apaga con QUOTE_ANALYTICS_ENABLED=false.
 QUOTE_ANALYTICS_ENABLED = env_bool("QUOTE_ANALYTICS_ENABLED", True)
 
-# Agente Strands (chat de la página principal). Si STRANDS_API_KEY está vacío,
-# se usa JOBS_AI_API_KEY / OPENAI_API_KEY; sin ninguna clave responde 503.
-STRANDS_ENABLED = env_bool("STRANDS_ENABLED", True)
-STRANDS_API_KEY = os.environ.get("STRANDS_API_KEY", "")
-STRANDS_BASE_URL = os.environ.get("STRANDS_BASE_URL", "https://api.openai.com/v1")
-STRANDS_MODEL = os.environ.get("STRANDS_MODEL", "gpt-4o-mini")
-AGENT_RATE_LIMIT_PER_MINUTE = int(os.environ.get("AGENT_RATE_LIMIT_PER_MINUTE", "10"))
-AGENT_RATE_LIMIT_PER_DAY = int(os.environ.get("AGENT_RATE_LIMIT_PER_DAY", "100"))
-
 # Revisión legal orientativa en el PDF. Necesita un proveedor de búsqueda
 # (Tavily o Brave). Sin clave, la sección simplemente no aparece.
 LEGAL_REVIEW_ENABLED = env_bool("LEGAL_REVIEW_ENABLED", True)

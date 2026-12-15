@@ -3,8 +3,8 @@
  *
  * Modelo:
  * - Gratis: 3 exportaciones de PDF sin marca de agua. Después, el PDF incluye
- *   marca de agua. El agente de IA tiene 3 mensajes gratis.
- * - Pase diario $25 MXN (24 horas): sin marca de agua, logo en PDF, IA sin límite.
+ *   marca de agua.
+ * - Pase diario $25 MXN (24 horas): sin marca de agua, logo en PDF.
  * - Pro $69 MXN/mes: mismos beneficios, cobro mensual.
  *
  * El estado se guarda en localStorage. Si el usuario inicia sesión y su cuenta
@@ -14,12 +14,10 @@
 export type PlanId = "free" | "pass" | "pro";
 
 export const FREE_PDF_EXPORTS = 3;
-export const FREE_AGENT_MESSAGES = 3;
 export const PASS_PRICE_MXN = 25;
 export const PRO_PRICE_MXN = 69;
 
 const EXPORTS_KEY = "tarifapp-free-exports";
-const AGENT_KEY = "tarifapp-free-agent-msgs";
 const PLAN_KEY = "tarifapp-plan";
 const PLAN_UNTIL_KEY = "tarifapp-plan-until";
 
@@ -89,29 +87,11 @@ export function recordFreeExport(): number {
   return next;
 }
 
-export function getFreeAgentUsed(): number {
-  return readInt(AGENT_KEY);
-}
-
-export function getFreeAgentRemaining(): number {
-  return Math.max(0, FREE_AGENT_MESSAGES - getFreeAgentUsed());
-}
-
-export function recordFreeAgentMessage(): number {
-  const next = getFreeAgentUsed() + 1;
-  writeInt(AGENT_KEY, next);
-  return next;
-}
-
 export function isPaidPlan(plan: PlanId): boolean {
   return plan === "pass" || plan === "pro";
 }
 
 export function canUseLogo(plan: PlanId): boolean {
-  return isPaidPlan(plan);
-}
-
-export function canUseAgentUnlimited(plan: PlanId): boolean {
   return isPaidPlan(plan);
 }
 

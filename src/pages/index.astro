@@ -2,7 +2,6 @@
 import "../styles/global.css";
 import QuoteForm from "../components/QuoteForm.astro";
 import ResultPanel from "../components/ResultPanel.astro";
-import AgentPanel from "../components/AgentPanel.astro";
 
 const siteUrl = (import.meta.env.PUBLIC_SITE_URL || "").replace(/\/+$/, "");
 const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
@@ -217,7 +216,6 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    </div>
    </section>
 
-   <AgentPanel />
 
    <section class="panel plans-panel" id="planes" aria-labelledby="planes-title">
    <div class="panel-head">
@@ -226,7 +224,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
      <h2 id="planes-title">Pases y suscripción</h2>
      <p>
      La calculadora es gratis. Con un pase quitas la marca de agua de tus
-     PDFs, agregas tu logotipo y usas el asistente de IA sin límite.
+     PDFs y agregas tu logotipo.
      </p>
     </div>
    </div>
@@ -238,7 +236,6 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
       <ul class="plan-benefits">
        <li>PDF sin marca de agua</li>
        <li>Tu logotipo en el PDF</li>
-       <li>Asistente de IA sin límite</li>
       </ul>
      </div>
      <div class="premium-actions">
@@ -254,7 +251,6 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
       <ul class="plan-benefits">
        <li>PDF sin marca de agua</li>
        <li>Tu logotipo en el PDF</li>
-       <li>Asistente de IA sin límite</li>
       </ul>
      </div>
      <div class="premium-actions">

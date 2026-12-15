@@ -99,17 +99,8 @@ JOBS_AI_MODEL=gpt-4o-mini
 El modelo solo propone puestos, palabras clave y consejos; los enlaces a portales
 se construyen en el servidor para no inventar vacantes ni URLs.
 
-### Agente Strands y revisión legal del PDF (opcional)
+### Revisión legal del PDF (opcional)
 
-El chat «Pregúntale al asistente» usa Strands Agents. Sin `STRANDS_API_KEY`
-responde 503 y la calculadora sigue funcionando igual:
-
-```sh
-STRANDS_ENABLED=true
-STRANDS_API_KEY=tu-llave
-STRANDS_MODEL=gpt-4o-mini
-# STRANDS_BASE_URL=https://api.openai.com/v1
-```
 
 La revisión legal orientativa que aparece en el resultado y en una página del PDF
 necesita un proveedor de búsqueda web:
@@ -121,7 +112,7 @@ TAVILY_API_KEY=tu-llave
 # o BRAVE_SEARCH_API_KEY=tu-llave
 ```
 
-Si no defines `LEGAL_LLM_*`, el resumen reutiliza `STRANDS_*` / `OPENAI_API_KEY`.
+Si no defines `LEGAL_LLM_*`, el resumen reutiliza `JOBS_AI_API_KEY` / `OPENAI_API_KEY`.
 Solo se envían los datos técnicos del brief (tipo de proyecto, derechos, cliente,
 extras y factura), nunca nombre, correo, IP ni archivos. El texto es orientativo,
 incluye fuentes citadas y no sustituye la revisión de un abogado. Si no hay
@@ -204,9 +195,9 @@ Abre `http://localhost:4321`. Si el backend corre en otro puerto u host, cambia
 4. Define `INSIGHTS_TOKEN` con un secreto largo. Sin él, el panel interno
   responde 503. Opcionalmente ajusta `QUOTE_ANALYTICS_ENABLED` y
   `RESEARCH_CONSENT_VERSION`.
-5. Para el chat y la revisión legal, define `STRANDS_API_KEY` y
-  `TAVILY_API_KEY` (o `BRAVE_SEARCH_API_KEY`). Sin esas llaves, el chat
-  responde 503 y la sección legal se omite; el resto funciona normal.
+5. Para la revisión legal, define `TAVILY_API_KEY` (o
+   `BRAVE_SEARCH_API_KEY`). Sin esa llave, la sección legal se omite; el
+   resto funciona normal.
 6. Copia la URL del servicio (`https://algo.onrender.com`). El servicio actual
   de Tarifapp es `https://tarifapp-api-kqfd.onrender.com`.
 
