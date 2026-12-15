@@ -21,6 +21,7 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 from accounts.models import AuthToken, Profile
+from accounts.serializers import _plan_active
 from .insights import record_quote
 from .models import PaymentLink, SavedQuote, SharedQuote
 from .pricing import CURRENCY, QuoteValidationError, calculate_quote
@@ -369,7 +370,9 @@ def get_payment_link(request: HttpRequest, token: str) -> JsonResponse:
   })
 
 
-def _mp_api_get(path: str) -> dict[str, Any] | None:
+def _mp_api_get(
+  path: str, params: dict[str, Any] | None = None
+) -> dict[str, Any] | None:
   """Consulta la API de Mercado Pago; devuelve None si no se puede confirmar."""
   token = getattr(settings, "MP_ACCESS_TOKEN", "")
   if not token:
@@ -378,6 +381,7 @@ def _mp_api_get(path: str) -> dict[str, Any] | None:
     resp = requests.get(
       f"https://api.mercadopago.com{path}",
       headers=_mp_headers(token),
+      params=params,
       timeout=15,
     )
   except Exception:
@@ -421,16 +425,56 @@ def _apply_preapproval(profile: Profile, preapproval: dict[str, Any]) -> None:
     subscriber = True
     until = _pro_active_until(preapproval)
   elif status in {"cancelled", "paused"}:
-    plan = "free"
+    # Cancelar detiene las renovaciones, pero no quita los días ya pagados.
     subscriber = False
-    until = None
+    until = profile.plan_active_until
+    if until and until > timezone.now():
+      plan = "pro"
+    else:
+      plan = "free"
+      until = None
   else:
     return
   profile.plan = plan
   profile.mp_subscriber = subscriber
   profile.plan_active_until = until
+  if status == "authorized":
+    profile.mp_pass_token = ""
   profile.save(
-    update_fields=["plan", "mp_subscriber", "plan_active_until", "updated_at"]
+    update_fields=[
+      "plan",
+      "mp_subscriber",
+      "plan_active_until",
+      "mp_pass_token",
+      "updated_at",
+    ]
+  )
+
+
+def _activate_pass(profile: Profile) -> None:
+  """Activa 24 horas de Pase diario; si ya hay Pase, extiende el vencimiento."""
+  if profile.plan == "pro" and _plan_active(profile):
+    return
+  hours = int(getattr(settings, "PLAN_PASS_DURATION_HOURS", 24) or 24)
+  now = timezone.now()
+  base = now
+  current_until = profile.plan_active_until
+  if (
+    profile.plan == "pass"
+    and current_until
+    and current_until > now
+  ):
+    base = current_until
+  profile.plan = "pass"
+  profile.plan_active_until = base + timezone.timedelta(hours=hours)
+  profile.mp_pass_token = ""
+  profile.save(
+    update_fields=[
+      "plan",
+      "plan_active_until",
+      "mp_pass_token",
+      "updated_at",
+    ]
   )
 
 
@@ -461,6 +505,31 @@ def _sync_preapproval(preapproval_id: str) -> None:
   profile = _profile_for_preapproval(preapproval_id, preapproval)
   if profile:
     _apply_preapproval(profile, preapproval)
+
+
+def _sync_pending_pass(profile: Profile) -> None:
+  """Busca el pago del Pase si el webhook todavía no lo confirmó."""
+  token = getattr(profile, "mp_pass_token", "")
+  if not token:
+    return
+  external_reference = f"plan:pass:user:{profile.user_id}:{token}"
+  data = _mp_api_get(
+    "/v1/payments/search",
+    params={
+      "external_reference": external_reference,
+      "sort": "date_created",
+      "criteria": "desc",
+      "limit": 5,
+    },
+  )
+  if not data:
+    return
+  for payment in data.get("results") or []:
+    if not isinstance(payment, dict):
+      continue
+    if str(payment.get("status") or "") == "approved":
+      _activate_pass(profile)
+      return
 
 
 def _sync_authorized_payment(data_id: str) -> None:
@@ -522,44 +591,26 @@ def mercadopago_webhook(request: HttpRequest) -> JsonResponse:
     _sync_authorized_payment(str(data_id))
   elif "preapproval" in topic_text and data_id:
     _sync_preapproval(str(data_id))
-  elif "payment" in topic_text and data_id and getattr(settings, "MP_ACCESS_TOKEN", ""):
-    try:
-      resp = requests.get(
-        f"https://api.mercadopago.com/v1/payments/{data_id}",
-        headers=_mp_headers(settings.MP_ACCESS_TOKEN),
-        timeout=15,
-      )
-      if resp.ok:
-        p = resp.json()
-        ext = str(p.get("external_reference") or "")
-        status = str(p.get("status") or "")
-        if ext.startswith("plan:pass:user:"):
-          # pago único del Pase diario (24 horas)
-          if status == "approved":
-            try:
-              user_id = int(ext.split(":")[3])
-              from accounts.models import Profile as _P
-              prof = _P.objects.filter(user_id=user_id).first()
-              if prof and prof.plan != "pro":
-                hours = int(getattr(settings, "PLAN_PASS_DURATION_HOURS", 24) or 24)
-                now = timezone.now()
-                base = now
-                current_until = getattr(prof, "plan_active_until", None)
-                if current_until and current_until > now:
-                  base = current_until
-                prof.plan = "pass"
-                prof.plan_active_until = base + timezone.timedelta(hours=hours)
-                prof.save(update_fields=["plan", "plan_active_until", "updated_at"])
-            except Exception:
-              logger.exception("No se pudo activar pase")
-        elif ext:
-          PaymentLink.objects.filter(token=ext).update(
-            status="paid" if status == "approved" else "pending",
-            mp_payment_id=str(p.get("id") or data_id),
-            updated_at=timezone.now(),
-          )
-    except Exception:
-      logger.exception("Error consultando pago MP")
+  elif "payment" in topic_text and data_id:
+    payment = _mp_api_get(f"/v1/payments/{data_id}")
+    if payment:
+      ext = str(payment.get("external_reference") or "")
+      status = str(payment.get("status") or "")
+      if ext.startswith("plan:pass:user:"):
+        if status == "approved":
+          try:
+            user_id = int(ext.split(":")[3])
+          except (IndexError, ValueError):
+            user_id = 0
+          profile = Profile.objects.filter(user_id=user_id).first() if user_id else None
+          if profile:
+            _activate_pass(profile)
+      elif ext:
+        PaymentLink.objects.filter(token=ext).update(
+          status="paid" if status == "approved" else "pending",
+          mp_payment_id=str(payment.get("id") or data_id),
+          updated_at=timezone.now(),
+        )
 
   return JsonResponse({"ok": True})
 
@@ -683,7 +734,47 @@ def create_plan_pass_checkout(request: HttpRequest) -> JsonResponse:
 
   data = resp.json()
   init_point = str(data.get("init_point") or data.get("sandbox_init_point") or "")
+  profile.mp_pass_token = token
+  profile.save(update_fields=["mp_pass_token", "updated_at"])
   return JsonResponse({"ok": True, "initPoint": init_point, "plan": "pass", "amountMxn": amount})
+
+
+@csrf_exempt
+@require_POST
+def sync_payment_status(request: HttpRequest) -> JsonResponse:
+  """Concilia el plan con Mercado Pago al volver del checkout.
+
+  Sirve como respaldo del webhook: si la notificación tarda o se pierde, la
+  cuenta consulta el estado real y activa el plan en segundos.
+  """
+  user = _bearer_user(request)
+  if not user:
+    return JsonResponse({"error": "Token requerido"}, status=401)
+  profile = getattr(user, "profile", None)
+  if profile is None:
+    profile = Profile.objects.create(
+      user=user, display_name=user.first_name or user.username
+    )
+
+  if profile.mp_preapproval_id:
+    _sync_preapproval(profile.mp_preapproval_id)
+    profile.refresh_from_db()
+  _sync_pending_pass(profile)
+  profile.refresh_from_db()
+
+  return JsonResponse(
+    {
+      "ok": True,
+      "plan": profile.plan or "free",
+      "planActive": _plan_active(profile),
+      "planActiveUntil": (
+        profile.plan_active_until.isoformat()
+        if profile.plan_active_until
+        else None
+      ),
+      "mpSubscriber": profile.mp_subscriber,
+    }
+  )
 
 
 # --- Endpoints existentes (se mantienen por compatibilidad) ---

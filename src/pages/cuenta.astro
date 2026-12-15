@@ -848,6 +848,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   createPlanPassCheckout,
   getRecommendations,
   getSession,
+  syncPaymentStatus,
   getToken,
   login,
   logout,
@@ -1390,6 +1391,12 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
 
   async function refreshPlanAfterCheckout(plan: "pass" | "pro"): Promise<void> {
   for (let attempt = 0; attempt < 6; attempt += 1) {
+   try {
+    // Respaldo del webhook: consulta el estado real en Mercado Pago.
+    await syncPaymentStatus();
+   } catch {
+    // Si falla, seguimos con la sesión guardada.
+   }
    try {
     const session = await getSession();
     const user = session.authenticated ? session.user : null;

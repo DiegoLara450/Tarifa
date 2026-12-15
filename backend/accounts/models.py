@@ -68,6 +68,9 @@ class Profile(models.Model):
     mp_access_token = models.TextField(blank=True)
     mp_preapproval_id = models.CharField(max_length=100, blank=True, db_index=True)
     mp_subscriber = models.BooleanField(default=False)
+    # Token del último checkout del Pase diario, para conciliar pagos si el
+    # webhook tarda o no llega.
+    mp_pass_token = models.CharField(max_length=32, blank=True)
     # Planes de uso
     PLAN_FREE = "free"
     PLAN_PASS = "pass"      # pase diario $25 MXN (24 horas)

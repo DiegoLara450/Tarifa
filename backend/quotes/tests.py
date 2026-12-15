@@ -506,10 +506,35 @@ class ProSubscriptionWebhookTests(TestCase):
             next_payment + timedelta(days=5),
         )
 
-    def test_cancelled_preapproval_revokes_pro(self) -> None:
+    def test_cancelled_preapproval_keeps_paid_period(self) -> None:
+        paid_until = timezone.now() + timedelta(days=10)
         self.profile.plan = "pro"
         self.profile.mp_subscriber = True
-        self.profile.plan_active_until = timezone.now() + timedelta(days=10)
+        self.profile.plan_active_until = paid_until
+        self.profile.save(
+            update_fields=["plan", "mp_subscriber", "plan_active_until", "updated_at"]
+        )
+        with patch(
+            "quotes.views.requests.get",
+            return_value=self._json_response(
+                self._preapproval_payload(status="cancelled")
+            ),
+        ):
+            response = self.client.post(
+                f"/api/webhooks/mercadopago?topic=subscription_preapproval&data.id={self.preapproval_id}",
+                data="{}",
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan, "pro")
+        self.assertFalse(self.profile.mp_subscriber)
+        self.assertEqual(self.profile.plan_active_until, paid_until)
+
+    def test_cancelled_preapproval_after_expiry_revokes_pro(self) -> None:
+        self.profile.plan = "pro"
+        self.profile.mp_subscriber = True
+        self.profile.plan_active_until = timezone.now() - timedelta(days=1)
         self.profile.save(
             update_fields=["plan", "mp_subscriber", "plan_active_until", "updated_at"]
         )
@@ -648,10 +673,81 @@ class PaymentCheckoutAuthTests(TestCase):
             sent["notification_url"],
             "https://tarifapp-api-kqfd.onrender.com/api/webhooks/mercadopago",
         )
+        self.profile.refresh_from_db()
+        token = sent["external_reference"].rsplit(":", 1)[1]
+        self.assertEqual(self.profile.mp_pass_token, token)
 
     def test_payment_checkout_requires_token(self) -> None:
-        for path in ("/api/premium/subscription", "/api/plan/pass/checkout"):
+        for path in (
+            "/api/premium/subscription",
+            "/api/premium/status",
+            "/api/plan/pass/checkout",
+        ):
             response = self.client.post(
                 path, data="{}", content_type="application/json"
             )
             self.assertEqual(response.status_code, 401)
+
+    def test_status_syncs_authorized_preapproval(self) -> None:
+        self.profile.mp_preapproval_id = "pre-sync"
+        self.profile.save(update_fields=["mp_preapproval_id", "updated_at"])
+        next_payment = timezone.now() + timedelta(days=30)
+        fake = Mock(ok=True)
+        fake.json.return_value = {
+            "id": "pre-sync",
+            "status": "authorized",
+            "external_reference": f"plan:pro:user:{self.user.id}",
+            "next_payment_date": next_payment.isoformat(),
+        }
+        with patch("quotes.views.requests.get", return_value=fake):
+            response = self.client.post(
+                "/api/premium/status",
+                data="{}",
+                content_type="application/json",
+                HTTP_AUTHORIZATION=self.auth,
+            )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["plan"], "pro")
+        self.assertTrue(body["planActive"])
+        self.assertTrue(body["mpSubscriber"])
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan, "pro")
+        self.assertEqual(
+            self.profile.plan_active_until,
+            next_payment + timedelta(days=5),
+        )
+
+    def test_status_syncs_approved_pass_payment(self) -> None:
+        self.profile.mp_pass_token = "pass-token"
+        self.profile.save(update_fields=["mp_pass_token", "updated_at"])
+        fake = Mock(ok=True)
+        fake.json.return_value = {
+            "results": [
+                {
+                    "id": 777,
+                    "status": "approved",
+                    "external_reference": (
+                        f"plan:pass:user:{self.user.id}:pass-token"
+                    ),
+                }
+            ]
+        }
+        with patch("quotes.views.requests.get", return_value=fake) as get:
+            response = self.client.post(
+                "/api/premium/status",
+                data="{}",
+                content_type="application/json",
+                HTTP_AUTHORIZATION=self.auth,
+            )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["plan"], "pass")
+        self.assertTrue(body["planActive"])
+        self.assertEqual(
+            get.call_args.kwargs["params"]["external_reference"],
+            f"plan:pass:user:{self.user.id}:pass-token",
+        )
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan, "pass")
+        self.assertEqual(self.profile.mp_pass_token, "")

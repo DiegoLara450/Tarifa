@@ -210,10 +210,13 @@ Abre `http://localhost:4321`. Si el backend corre en otro puerto u host, cambia
 legal están configurados. El frontend usa ese estado para no mostrar botones de
 compra rotos.
 
-- **Mercado Pago:** define `MP_ACCESS_TOKEN` y `MP_PUBLIC_KEY`. El webhook se
-  arma solo con `RENDER_EXTERNAL_URL`; si usas otro host, define
-  `MP_WEBHOOK_URL=https://tu-backend/api/webhooks/mercadopago`. Sin estas
-  variables, los botones muestran «Pagos en configuración».
+- **Mercado Pago:** define `MP_ACCESS_TOKEN`. `MP_PUBLIC_KEY` es opcional para
+  este checkout por redirección. El webhook se arma solo con
+  `RENDER_EXTERNAL_URL`; si usas otro host, define
+  `MP_WEBHOOK_URL=https://tu-backend/api/webhooks/mercadopago`. El checkout Pro
+  crea una preapproval por usuario y el Pase un pago único; la cuenta consulta
+  `POST /api/premium/status` al volver de Mercado Pago como respaldo del webhook.
+  Sin `MP_ACCESS_TOKEN`, los botones muestran «Pagos en configuración».
 - **Correo:** el backend de consola no envía correos reales. Para recuperación
   de contraseña define `EMAIL_BACKEND` SMTP, `EMAIL_HOST`, `EMAIL_HOST_USER`,
   `EMAIL_HOST_PASSWORD` y `DEFAULT_FROM_EMAIL`. Sin correo configurado, la API

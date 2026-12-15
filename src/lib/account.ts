@@ -277,6 +277,22 @@ export async function createPlanPassCheckout(): Promise<{
   );
 }
 
+export async function syncPaymentStatus(): Promise<{
+  ok: boolean;
+  plan: string;
+  planActive: boolean;
+  planActiveUntil: string | null;
+  mpSubscriber: boolean;
+}> {
+  return api<{
+    ok: boolean;
+    plan: string;
+    planActive: boolean;
+    planActiveUntil: string | null;
+    mpSubscriber: boolean;
+  }>("/api/premium/status", { method: "POST" });
+}
+
 export async function getRecommendations(): Promise<Recommendations> {
   return api("/api/jobs/recommendations");
 }
