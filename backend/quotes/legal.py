@@ -37,6 +37,43 @@ DEFAULT_CACHE_SECONDS = 60 * 60 * 12
 SEARCH_TIMEOUT_SECONDS = 10
 LLM_TIMEOUT_SECONDS = 15
 
+# Fuentes oficiales que se citan cuando no hay proveedor de búsqueda web.
+# Las URLs se verificaron contra los portales públicos en diciembre de 2026.
+LOCAL_LEGAL_SOURCES: dict[str, dict[str, str]] = {
+    "lfda": {
+        "title": "Ley Federal del Derecho de Autor (LFDA)",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFDA.pdf",
+    },
+    "liva": {
+        "title": "Ley del Impuesto al Valor Agregado (LIVA)",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LIVA.pdf",
+    },
+    "lisr": {
+        "title": "Ley del Impuesto sobre la Renta (LISR)",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf",
+    },
+    "ccf": {
+        "title": "Código Civil Federal",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/CCF.pdf",
+    },
+    "ccom": {
+        "title": "Código de Comercio",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/CCom.pdf",
+    },
+    "lfpc": {
+        "title": "Ley Federal de Protección al Consumidor (LFPC)",
+        "url": "https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf",
+    },
+    "impi": {
+        "title": "Instituto Mexicano de la Propiedad Industrial (IMPI)",
+        "url": "https://www.gob.mx/impi",
+    },
+    "sat": {
+        "title": "Servicio de Administración Tributaria (SAT)",
+        "url": "https://www.gob.mx/sat",
+    },
+}
+
 
 class LegalReviewUnavailable(RuntimeError):
     """No hay proveedor de búsqueda configurado o no hubo fuentes."""
@@ -356,6 +393,82 @@ def _fallback_points(context: dict[str, Any]) -> list[str]:
     return points[:5]
 
 
+def _local_sources(context: dict[str, Any]) -> list[dict[str, str]]:
+    """Fuentes oficiales mínimas según el brief, sin depender de una API."""
+    keys: list[str] = ["lfda", "ccf", "sat"]
+    project = context.get("projectType")
+    extras = context.get("extras") or []
+    if project in {"logotipo", "identidad"} or "manual" in extras:
+        keys.append("impi")
+    if context.get("invoice"):
+        keys.extend(["liva", "lisr"])
+    else:
+        keys.append("liva")
+    if context.get("client") == "particular":
+        keys.append("lfpc")
+    if context.get("client") in {"empresa", "emprendimiento", "gobierno"}:
+        keys.append("ccom")
+
+    sources: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for key in keys:
+        source = LOCAL_LEGAL_SOURCES.get(key)
+        if not source or source["url"] in seen:
+            continue
+        seen.add(source["url"])
+        sources.append(dict(source))
+        if len(sources) >= MAX_SOURCES:
+            break
+    return sources
+
+
+def _local_summary(context: dict[str, Any]) -> str:
+    rights = context.get("rights")
+    project = context.get("projectType")
+    client = context.get("client")
+    parts: list[str] = []
+
+    if rights == "cesion":
+        parts.append(
+            "Vas a ceder los derechos patrimoniales: debe quedar por escrito "
+            "el alcance, el territorio, el plazo y la contraprestación."
+        )
+    elif rights:
+        parts.append(
+            "Define por escrito qué derechos conservas y cuáles autorizas al "
+            "cliente, con territorio y vigencia claros."
+        )
+
+    if context.get("invoice"):
+        parts.append(
+            "Si facturas, el IVA de 16% se suma al honorario y debe venir "
+            "desglosado en el comprobante fiscal."
+        )
+    else:
+        parts.append(
+            "Si no facturas, indica en la cotización que el precio no incluye "
+            "IVA ni comprobante fiscal."
+        )
+
+    if project in {"logotipo", "identidad"} or "manual" in (
+        context.get("extras") or []
+    ):
+        parts.append(
+            "Antes de usar una marca, verifica su disponibilidad y registro "
+            "ante el IMPI."
+        )
+
+    if client == "particular":
+        parts.append(
+            "Si el cliente es consumidor final, aplican reglas de protección "
+            "al consumidor sobre información, cobros y cancelaciones."
+        )
+
+    return " ".join(parts) or (
+        "Revisa los puntos clave y las fuentes oficiales antes de firmar."
+    )
+
+
 def _extract_json(text: Any) -> dict[str, Any] | None:
     if not isinstance(text, str):
         return None
@@ -478,22 +591,31 @@ def _cache_seconds() -> int:
 
 
 def build_legal_review(context: dict[str, Any]) -> dict[str, Any]:
-    """Construye la revisión legal con fuentes públicas y resumen del modelo."""
+    """Construye la revisión legal con fuentes públicas y resumen del modelo.
+
+    Si no hay proveedor de búsqueda configurado, usa un conjunto curado de
+    fuentes oficiales mexicanas. Así la sección sigue siendo útil y no rompe
+    la cotización ni llena la consola de errores 503.
+    """
     config = _provider_config()
     if config is None:
-        raise LegalReviewUnavailable("La revisión legal no está configurada.")
-
-    provider, _ = config
-    sources = collect_sources(context)
-    if not sources:
-        raise LegalReviewUnavailable(
-            "No encontramos fuentes públicas disponibles en este momento."
-        )
+        provider = "local"
+        sources = _local_sources(context)
+    else:
+        provider, _ = config
+        sources = collect_sources(context)
+        if not sources:
+            raise LegalReviewUnavailable(
+                "No encontramos fuentes públicas disponibles en este momento."
+            )
 
     llm = _llm_review(context, sources)
     if llm and (llm.get("summary") or llm.get("points")):
         summary = llm.get("summary") or "Revisa los puntos clave antes de firmar."
         points = llm.get("points") or _fallback_points(context)
+    elif provider == "local":
+        summary = _local_summary(context)
+        points = _fallback_points(context)
     else:
         summary = (
             "Revisa estos puntos antes de firmar. La lista se generó a partir "

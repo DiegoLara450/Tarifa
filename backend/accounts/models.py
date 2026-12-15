@@ -135,6 +135,9 @@ class CV(models.Model):
         Profile, on_delete=models.CASCADE, related_name="cv"
     )
     file = models.FileField(upload_to="cvs/%Y/%m/")
+    # Copia del archivo dentro de la base de datos. El disco de Render es
+    # efímero; así el CV sobrevive a reinicios y redeploys.
+    data = models.BinaryField(default=b"", editable=False)
     original_name = models.CharField(max_length=255)
     size = models.PositiveIntegerField(default=0)
     content_type = models.CharField(max_length=120, blank=True)

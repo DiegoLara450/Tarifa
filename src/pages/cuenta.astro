@@ -545,7 +545,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
       </div>
      </div>
     </div>
-    <p class="account-note">Los pagos se procesan con Mercado Pago. Tarifapp no guarda datos de tarjeta.</p>
+    <p class="account-note" id="plan-payments-note">Los pagos se procesan con Mercado Pago. Tarifapp no guarda datos de tarjeta.</p>
     </section>
 
     <section class="account-group" aria-labelledby="group-search">
@@ -756,7 +756,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    <div class="account-panel-head">
     <div>
     <p class="account-kicker">02 · Currículum</p>
-    <h2 id="cv-title">Tu CV, listo para la IA</h2>
+    <h2 id="cv-title">Tu CV, listo para el análisis</h2>
     <p>
      Súbelo en PDF, DOC, DOCX o TXT. Extraemos el texto para
      comparar tus habilidades con lo que piden las vacantes.
@@ -792,12 +792,15 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     <span>
     Tu CV se usa para analizar tu perfil. Solo entra a investigación
     si activas ese consentimiento en «Costos y colaboración».
-    Conserva una copia: en el hosting gratuito el archivo puede
-    borrarse si el servicio se reinicia.
+    Guardamos una copia del archivo junto a tu cuenta para que puedas
+    descargarlo cuando quieras.
     <a href="/privacidad">Cómo cuidamos tus datos</a>.
     </span>
    </p>
    <div class="account-actions">
+    <button class="ghost-btn" id="cv-download" type="button" hidden>
+     Descargar CV
+    </button>
     <button class="ghost-btn" id="cv-delete" type="button" hidden>
     Quitar CV
     </button>
@@ -862,6 +865,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   clearToken,
   confirmPasswordReset,
   deleteCv,
+  downloadCv,
   createPremiumSubscription,
   createPlanPassCheckout,
   getRecommendations,
@@ -878,6 +882,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   type Profile,
   type Recommendations,
   } from "../lib/account";
+  import { API_URL } from "../lib/api";
 
   const authView = document.querySelector<HTMLElement>("#auth-view")!;
   const appView = document.querySelector<HTMLElement>("#app-view")!;
@@ -951,6 +956,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   const jobsRun = document.querySelector<HTMLButtonElement>("#jobs-run")!;
   const cvFile = document.querySelector<HTMLInputElement>("#cv-file")!;
   const cvPick = document.querySelector<HTMLButtonElement>("#cv-pick")!;
+  const cvDownload = document.querySelector<HTMLButtonElement>("#cv-download")!;
   const cvDelete = document.querySelector<HTMLButtonElement>("#cv-delete")!;
   const cvDrop = document.querySelector<HTMLElement>("#cv-drop")!;
   const cvName = document.querySelector<HTMLElement>("#cv-name")!;
@@ -958,6 +964,58 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   const cvStatus = document.querySelector<HTMLElement>("#cv-status")!;
 
   let currentUser: AccountUser | null = null;
+  let paymentsEnabled = true;
+
+  async function loadFeatures(): Promise<void> {
+  try {
+   const controller = new AbortController();
+   const timer = window.setTimeout(() => controller.abort(), 6000);
+   let response: Response;
+   try {
+    response = await fetch(`${API_URL}/api/health`, {
+     signal: controller.signal,
+    });
+   } finally {
+    window.clearTimeout(timer);
+   }
+   if (!response.ok) return;
+   const data = await response.json();
+   paymentsEnabled = data?.features?.payments !== false;
+   if (data?.features?.email === false) {
+    const forgot = document.querySelector<HTMLAnchorElement>(
+     "#forgot-password-link",
+    );
+    if (forgot) {
+     forgot.textContent = "Recuperación por correo no disponible";
+     forgot.title = "El envío de correos todavía no está configurado.";
+    }
+    const resetNote = document.querySelector<HTMLElement>(
+     "#reset-request-form .account-note",
+    );
+    if (resetNote) {
+     resetNote.textContent =
+      "El envío de correos todavía no está configurado. Puedes seguir usando tu cuenta si recuerdas tu contraseña.";
+    }
+   }
+   if (paymentsEnabled) return;
+   for (const id of ["#plan-pass-btn", "#premium-btn"]) {
+    const button = document.querySelector<HTMLButtonElement>(id);
+    if (button) {
+     button.disabled = true;
+     button.textContent = "Pagos en configuración";
+     button.title =
+      "La calculadora y los 3 PDFs gratis ya funcionan. Los pagos se activarán pronto.";
+    }
+   }
+   const note = document.querySelector<HTMLElement>("#plan-payments-note");
+   if (note) {
+    note.textContent =
+     "La calculadora y los 3 PDFs gratis ya funcionan. Los pagos con Mercado Pago se activarán pronto.";
+   }
+  } catch {
+   // Si no se puede consultar, dejamos los botones como están.
+  }
+  }
 
   function initials(name: string): string {
   return (
@@ -1197,12 +1255,14 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    ]
    .filter(Boolean)
    .join(" · ");
+   cvDownload.hidden = false;
    cvDelete.hidden = false;
    cvDrop.classList.add("has-file");
    cvDrop.classList.toggle("is-warning", !cv.hasText);
   } else {
    cvName.textContent = "Arrastra tu CV o elige un archivo";
    cvMeta.textContent = "PDF, DOC, DOCX o TXT · máximo 5 MB";
+   cvDownload.hidden = true;
    cvDelete.hidden = true;
    cvDrop.classList.remove("has-file", "is-warning");
   }
@@ -1350,6 +1410,39 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    clearToken();
    showAuth();
   }
+  }
+
+  async function refreshPlanAfterCheckout(plan: "pass" | "pro"): Promise<void> {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+   try {
+    const session = await getSession();
+    const user = session.authenticated ? session.user : null;
+    const profile = user?.profile;
+    if (
+     user &&
+     profile?.planActive &&
+     (profile.plan === "pass" || profile.plan === "pro")
+    ) {
+     showApp(user);
+     setStatus(
+      profileStatus,
+      profile.plan === "pro"
+       ? "Pago confirmado. Tu plan Pro ya está activo."
+       : "Pago confirmado. Tu pase diario está activo por 24 horas.",
+      false,
+     );
+     return;
+    }
+   } catch {
+    // Reintentamos: el webhook puede tardar unos segundos.
+   }
+   await new Promise((resolve) => window.setTimeout(resolve, 2000));
+  }
+  setStatus(
+   profileStatus,
+   "Si ya pagaste, el plan puede tardar unos minutos en aparecer. Actualiza la página o revisa el correo de Mercado Pago.",
+   false,
+  );
   }
 
   // Tabs de acceso
@@ -1654,6 +1747,24 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   }
   }
 
+  cvDownload.addEventListener("click", async () => {
+  setStatus(cvStatus, "Preparando descarga…");
+  try {
+   const blob = await downloadCv();
+   const url = URL.createObjectURL(blob);
+   const link = document.createElement("a");
+   link.href = url;
+   link.download = currentUser?.profile.cv?.name || "cv";
+   document.body.append(link);
+   link.click();
+   link.remove();
+   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+   setStatus(cvStatus, "Descarga lista.");
+  } catch (error) {
+   setStatus(cvStatus, apiErrorText(error, "No pudimos descargar tu CV."), true);
+  }
+  });
+
   cvDelete.addEventListener("click", async () => {
   setStatus(cvStatus, "Quitando CV…");
   try {
@@ -1699,6 +1810,14 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   const premiumBtn = document.querySelector<HTMLButtonElement>("#premium-btn");
   premiumBtn?.addEventListener("click", async () => {
   if (!currentUser) return;
+  if (!paymentsEnabled) {
+   setStatus(
+    profileStatus,
+    "Los pagos todavía no están habilitados. La calculadora y los 3 PDFs gratis ya funcionan.",
+    true,
+   );
+   return;
+  }
   premiumBtn.disabled = true;
   const label = premiumBtn.textContent;
   premiumBtn.textContent = "Abriendo Mercado Pago…";
@@ -1718,6 +1837,14 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   const passBtn = document.querySelector<HTMLButtonElement>("#plan-pass-btn");
   passBtn?.addEventListener("click", async () => {
   if (!currentUser) return;
+  if (!paymentsEnabled) {
+   setStatus(
+    profileStatus,
+    "Los pagos todavía no están habilitados. La calculadora y los 3 PDFs gratis ya funcionan.",
+    true,
+   );
+   return;
+  }
   passBtn.disabled = true;
   const label = passBtn.textContent;
   passBtn.textContent = "Abriendo Mercado Pago…";
@@ -1776,21 +1903,30 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   });
   }
 
-   const planParam = new URLSearchParams(window.location.search).get("plan");
+   const params = new URLSearchParams(window.location.search);
+   const planParam = params.get("plan");
+   const paymentReturn = params.get("pago") === "mp";
    if (planParam === "pass" || planParam === "pro") {
+    const planName = planParam === "pass" ? "Pase diario" : "Pro";
     setStatus(
      profileStatus,
-     getToken()
+     paymentReturn
       ? "Revisando tu pago: tu plan se activará en cuanto Mercado Pago lo confirme."
-      : planParam === "pass"
-       ? "Inicia sesión para completar la compra de tu Pase diario."
-       : "Inicia sesión para activar tu suscripción Pro.",
+      : getToken()
+       ? `Elige tu ${planName} abajo para completar el pago.`
+       : `Inicia sesión para completar la compra de tu ${planName}.`,
      false,
     );
    }
 
+   void loadFeatures();
+
    if (getToken()) {
-  void syncSession();
+  void syncSession().then(() => {
+   if (paymentReturn && (planParam === "pass" || planParam === "pro")) {
+    void refreshPlanAfterCheckout(planParam);
+   }
+  });
   } else {
   showAuth();
   }

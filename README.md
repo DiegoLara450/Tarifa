@@ -11,9 +11,9 @@ cambiar entre modo claro y oscuro. La cotización impresa sale limpia, sin
 referencias a la herramienta: lista para entregar a tu cliente.
 
 **Modelo de uso:** 3 descargas de PDF gratis (después con marca de agua). Pase
-$25 MXN (pago único) o Pro $69 MXN/mes: quitan la marca de agua, permiten
-agregar tu logotipo al PDF y usar el asistente de IA sin límite. Tarifapp no
-cobra comisión por los cobros que recibes de tus clientes.
+diario $25 MXN (24 horas) o Pro $69 MXN/mes: quitan la marca de agua y permiten
+agregar tu logotipo al PDF. Tarifapp no cobra comisión por los cobros que
+recibes de tus clientes.
 
 También puedes crear una cuenta, guardar tu perfil y tu CV, y generar búsquedas
 de empleo comparadas con tu experiencia en LinkedIn, Indeed, OCC y
@@ -70,14 +70,16 @@ La API queda en `http://localhost:8000`:
 - `POST /api/auth/logout`
 - `GET/PUT/PATCH /api/profile`
 - `POST/DELETE /api/profile/cv`
+- `GET /api/profile/cv/file` (descarga autenticada)
 - `GET /api/jobs/recommendations`
 - `GET /api/insights/overview` (solo con `INSIGHTS_TOKEN`)
 
 La cuenta usa un token Bearer que el frontend guarda en `localStorage`. El CV se
-guarda en `backend/media/` y su texto se extrae para el análisis; acepta PDF, DOC,
-DOCX y TXT de hasta 5 MB. En Render el disco local puede ser efímero: el archivo
-puede perderse al reiniciar, pero el texto extraído y el perfil quedan en la base
-de datos. Para producción real conviene usar almacenamiento de objetos (S3/R2).
+guarda también en `backend/media/` y su texto se extrae para el análisis; acepta
+PDF, DOC, DOCX y TXT de hasta 5 MB. Además, el archivo se guarda como bytes en la
+base de datos (`CV.data`), así que sobrevive a reinicios y redeploys de Render y
+puede descargarse desde Mi cuenta. El disco local queda solo como respaldo para
+desarrollo.
 
 La página `/cuenta` calcula un checklist de perfil completo en el navegador
 (nombre y titular, bio, habilidades, herramientas, portafolio, puestos y CV) para
@@ -99,11 +101,14 @@ JOBS_AI_MODEL=gpt-4o-mini
 El modelo solo propone puestos, palabras clave y consejos; los enlaces a portales
 se construyen en el servidor para no inventar vacantes ni URLs.
 
-### Revisión legal del PDF (opcional)
+### Revisión legal del PDF
 
+La revisión legal orientativa aparece en el resultado y en una página del PDF.
+Sin llaves externas usa un conjunto curado de fuentes oficiales mexicanas (LFDA,
+LIVA, LISR, Código Civil Federal, Código de Comercio, LFPC, IMPI y SAT) y puntos
+prácticos generados localmente. No hace falta configurar nada para que funcione.
 
-La revisión legal orientativa que aparece en el resultado y en una página del PDF
-necesita un proveedor de búsqueda web:
+Para ampliar la búsqueda con fuentes web y un resumen de modelo:
 
 ```sh
 LEGAL_REVIEW_ENABLED=true
@@ -115,8 +120,7 @@ TAVILY_API_KEY=tu-llave
 Si no defines `LEGAL_LLM_*`, el resumen reutiliza `JOBS_AI_API_KEY` / `OPENAI_API_KEY`.
 Solo se envían los datos técnicos del brief (tipo de proyecto, derechos, cliente,
 extras y factura), nunca nombre, correo, IP ni archivos. El texto es orientativo,
-incluye fuentes citadas y no sustituye la revisión de un abogado. Si no hay
-proveedor configurado o no aparecen fuentes, la sección se omite.
+incluye fuentes citadas y no sustituye la revisión de un abogado.
 
 ## Datos, privacidad e investigación
 
@@ -195,11 +199,25 @@ Abre `http://localhost:4321`. Si el backend corre en otro puerto u host, cambia
 4. Define `INSIGHTS_TOKEN` con un secreto largo. Sin él, el panel interno
   responde 503. Opcionalmente ajusta `QUOTE_ANALYTICS_ENABLED` y
   `RESEARCH_CONSENT_VERSION`.
-5. Para la revisión legal, define `TAVILY_API_KEY` (o
-   `BRAVE_SEARCH_API_KEY`). Sin esa llave, la sección legal se omite; el
-   resto funciona normal.
+5. La revisión legal funciona sin llaves con fuentes oficiales. Si quieres
+   búsqueda web ampliada, define `TAVILY_API_KEY` (o `BRAVE_SEARCH_API_KEY`).
 6. Copia la URL del servicio (`https://algo.onrender.com`). El servicio actual
   de Tarifapp es `https://tarifapp-api-kqfd.onrender.com`.
+
+#### Pagos y correo (opcionales)
+
+`GET /api/health` reporta en `features` si los pagos, el correo y la búsqueda
+legal están configurados. El frontend usa ese estado para no mostrar botones de
+compra rotos.
+
+- **Mercado Pago:** define `MP_ACCESS_TOKEN` y `MP_PUBLIC_KEY`. El webhook se
+  arma solo con `RENDER_EXTERNAL_URL`; si usas otro host, define
+  `MP_WEBHOOK_URL=https://tu-backend/api/webhooks/mercadopago`. Sin estas
+  variables, los botones muestran «Pagos en configuración».
+- **Correo:** el backend de consola no envía correos reales. Para recuperación
+  de contraseña define `EMAIL_BACKEND` SMTP, `EMAIL_HOST`, `EMAIL_HOST_USER`,
+  `EMAIL_HOST_PASSWORD` y `DEFAULT_FROM_EMAIL`. Sin correo configurado, la API
+  responde con un mensaje claro en vez de fingir que envió el enlace.
 
 #### Base de datos en producción
 
@@ -262,6 +280,7 @@ python manage.py test
 ```
 
 La suite cubre precios, cotización anónima, registro/login, perfil, costos,
-consentimiento y su retiro, carga y borrado de CV, exportación de investigación
-con redacción de datos, panel interno protegido, recomendaciones con y sin
-sesión, agente Strands y revisión legal orientativa.
+consentimiento y su retiro, carga, descarga y borrado de CV, exportación de
+investigación con redacción de datos, panel interno protegido, recomendaciones
+con y sin sesión y revisión legal orientativa (con búsqueda web o fuentes
+oficiales locales).

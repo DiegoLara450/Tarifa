@@ -122,8 +122,13 @@ class EndpointTests(TestCase):
     def test_health(self) -> None:
         response = self.client.get("/api/health")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["status"], "ok")
-        self.assertEqual(response.json()["database"], "sqlite")
+        data = response.json()
+        self.assertEqual(data["status"], "ok")
+        self.assertEqual(data["database"], "sqlite")
+        self.assertIn("features", data)
+        self.assertIn("payments", data["features"])
+        self.assertIn("email", data["features"])
+        self.assertTrue(data["features"]["legalReview"])
 
     def test_quote_endpoint(self) -> None:
         response = self.client.post(
@@ -306,10 +311,18 @@ class LegalEndpointTests(TestCase):
         self.assertEqual(response.status_code, 400)
 
     @override_settings(TAVILY_API_KEY="", BRAVE_SEARCH_API_KEY="")
-    def test_legal_review_not_configured_returns_503(self) -> None:
-        response = self._post({"quoteInput": {"projectType": "logotipo"}})
-        self.assertEqual(response.status_code, 503)
-        self.assertFalse(response.json()["available"])
+    def test_legal_review_without_search_uses_official_sources(self) -> None:
+        response = self._post(
+            {"quoteInput": {"projectType": "logotipo", "invoice": True}}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()
+        self.assertTrue(data["available"])
+        self.assertEqual(data["provider"], "local")
+        self.assertGreaterEqual(len(data["sources"]), 3)
+        urls = [source["url"] for source in data["sources"]]
+        self.assertTrue(any("diputados.gob.mx" in url for url in urls))
+        self.assertIn("Contexto legal orientativo", data["disclaimer"])
 
     @patch(
         "quotes.legal.build_legal_review_cached",

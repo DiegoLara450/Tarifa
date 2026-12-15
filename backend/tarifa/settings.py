@@ -165,7 +165,14 @@ MP_PUBLIC_KEY = os.environ.get("MP_PUBLIC_KEY", "")
 MP_CLIENT_ID = os.environ.get("MP_CLIENT_ID", "")
 MP_CLIENT_SECRET = os.environ.get("MP_CLIENT_SECRET", "")
 MP_REDIRECT_URI = os.environ.get("MP_REDIRECT_URI", "")
-MP_WEBHOOK_URL = os.environ.get("MP_WEBHOOK_URL", "")
+# URL pública del backend. Render la expone como RENDER_EXTERNAL_URL.
+BACKEND_PUBLIC_URL = (
+  os.environ.get("BACKEND_PUBLIC_URL", "")
+  or os.environ.get("RENDER_EXTERNAL_URL", "")
+).rstrip("/")
+MP_WEBHOOK_URL = os.environ.get("MP_WEBHOOK_URL", "") or (
+  f"{BACKEND_PUBLIC_URL}/api/webhooks/mercadopago" if BACKEND_PUBLIC_URL else ""
+)
 # Comisión por cobro eliminada (modelo anterior). Se conserva la variable por compatibilidad.
 PLATFORM_FEE_PERCENT = float(os.environ.get("PLATFORM_FEE_PERCENT", "0"))
 PREMIUM_PLAN_PRICE_MXN = int(os.environ.get("PREMIUM_PLAN_PRICE_MXN", "69"))
@@ -183,4 +190,12 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.environ.get(
   "DEFAULT_FROM_EMAIL", "Tarifapp <noreply@tarifapp.app>"
+)
+# El backend de consola no entrega correos reales: úsalo solo en desarrollo.
+EMAIL_DELIVERY_CONFIGURED = (
+  bool(EMAIL_HOST)
+  and not any(
+    marker in EMAIL_BACKEND.lower()
+    for marker in ("console", "locmem", "dummy", "filebased")
+  )
 )

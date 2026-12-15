@@ -11,6 +11,7 @@ urlpatterns = [
     path("api/auth/", include("accounts.urls")),
     path("api/profile", account_views.profile),
     path("api/profile/cv", account_views.cv),
+    path("api/profile/cv/file", account_views.cv_file),
     path("api/jobs/recommendations", account_views.recommendations),
     path("api/insights/overview", account_views.insights_overview),
     # Pagos / premium

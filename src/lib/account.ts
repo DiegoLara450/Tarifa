@@ -224,6 +224,24 @@ export async function deleteCv(): Promise<void> {
   await api("/api/profile/cv", { method: "DELETE" });
 }
 
+export async function downloadCv(): Promise<Blob> {
+  const headers = new Headers({ Accept: "application/octet-stream" });
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${BASE_URL}/api/profile/cv/file`, { headers });
+  if (!response.ok) {
+    let message = "No pudimos descargar tu CV.";
+    try {
+      const data = await response.json();
+      if (typeof data?.error === "string") message = data.error;
+    } catch {
+      // Respuesta sin JSON.
+    }
+    throw new ApiError(message);
+  }
+  return await response.blob();
+}
+
 export async function requestPasswordReset(email: string): Promise<void> {
   await api("/api/auth/password/reset", {
     method: "POST",

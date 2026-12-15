@@ -84,12 +84,20 @@ def index(request: HttpRequest) -> JsonResponse:
 
 @require_GET
 def health(request: HttpRequest) -> JsonResponse:
+  from .legal import legal_review_is_configured
+
   return JsonResponse(
     {
       "status": "ok",
       "service": "tarifa-api",
       "currency": CURRENCY,
       "database": connection.vendor,
+      "features": {
+        "payments": bool(getattr(settings, "MP_ACCESS_TOKEN", "")),
+        "email": bool(getattr(settings, "EMAIL_DELIVERY_CONFIGURED", False)),
+        "legalReview": bool(getattr(settings, "LEGAL_REVIEW_ENABLED", True)),
+        "legalSearch": legal_review_is_configured(),
+      },
     }
   )
 
@@ -168,7 +176,6 @@ def legal_review(request: HttpRequest) -> JsonResponse:
       LEGAL_DISCLAIMER,
       LegalReviewUnavailable,
       build_legal_review_cached,
-      legal_review_is_configured,
       sanitize_legal_context,
     )
   except ImportError:
@@ -178,16 +185,6 @@ def legal_review(request: HttpRequest) -> JsonResponse:
         "available": False,
         "error": "La revisión legal no está disponible en este servidor.",
         "disclaimer": "",
-      },
-      status=503,
-    )
-
-  if not legal_review_is_configured():
-    return JsonResponse(
-      {
-        "available": False,
-        "error": "La revisión legal todavía no está configurada en este servidor.",
-        "disclaimer": LEGAL_DISCLAIMER,
       },
       status=503,
     )
@@ -486,7 +483,11 @@ def create_premium_subscription(request: Request) -> JsonResponse:
     profile = Profile.objects.create(user=request.user, display_name=request.user.first_name or request.user.username)
 
   public_base = (getattr(settings, "PUBLIC_SITE_URL", "") or "").rstrip("/")
-  back_url = f"{public_base}/cuenta?plan=pro" if public_base else "https://www.mercadopago.com.mx"
+  back_url = (
+    f"{public_base}/cuenta?plan=pro&pago=mp"
+    if public_base
+    else "https://www.mercadopago.com.mx"
+  )
   payload = {
     "reason": "Tarifapp Pro mensual",
     "auto_recurring": {
@@ -543,12 +544,12 @@ def create_plan_pass_checkout(request: Request) -> JsonResponse:
 
   amount = int(getattr(settings, "PLAN_PASS_PRICE_MXN", 25))
   public_base = (getattr(settings, "PUBLIC_SITE_URL", "") or "").rstrip("/")
-  back_url = f"{public_base}/cuenta?plan=pass" if public_base else ""
+  back_url = f"{public_base}/cuenta?plan=pass&pago=mp" if public_base else ""
   token = secrets.token_urlsafe(18).replace("-", "").replace("_", "")[:32]
   pref = {
     "items": [
       {
-        "title": "Tarifapp Pase diario (24 horas, sin marca de agua + IA)",
+        "title": "Tarifapp Pase diario (24 horas, sin marca de agua + logotipo)",
         "quantity": 1,
         "currency_id": "MXN",
         "unit_price": amount,

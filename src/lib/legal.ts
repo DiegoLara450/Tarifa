@@ -20,9 +20,9 @@ export interface LegalReview {
 /**
  * Pide una revisión legal orientativa con fuentes públicas.
  *
- * Solo envía los datos técnicos del brief. Si el backend no tiene
- * configurado un proveedor de búsqueda, devuelve null y la sección se
- * oculta sin afectar la cotización.
+ * Solo envía los datos técnicos del brief. El backend usa búsqueda web si
+ * hay llave configurada o fuentes oficiales locales si no la hay. Si algo
+ * falla, devuelve null y la sección se oculta sin afectar la cotización.
  */
 export async function requestLegalReview(
   input: QuoteInput,

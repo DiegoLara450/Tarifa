@@ -120,6 +120,20 @@ class AccountApiTests(TestCase):
     self.assertTrue(payload["hasText"])
     self.assertEqual(CV.objects.count(), 1)
 
+    content = "Ana Diseño\nBranding y diseño editorial\nFigma, Illustrator".encode()
+    record = CV.objects.get()
+    self.assertEqual(bytes(record.data), content)
+
+    # Aunque el disco efímero pierda el archivo, la copia en la base sigue.
+    record.file.delete(save=False)
+    download = self.client.get(
+      "/api/profile/cv/file",
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.assertEqual(download.status_code, 200, download.content)
+    self.assertEqual(download.content, content)
+    self.assertIn("attachment", download["Content-Disposition"])
+
     deleted = self.client.delete(
       "/api/profile/cv",
       HTTP_AUTHORIZATION=f"Bearer {token}",
@@ -127,6 +141,15 @@ class AccountApiTests(TestCase):
     self.assertEqual(deleted.status_code, 200)
     self.assertIsNone(deleted.json()["cv"])
     self.assertEqual(CV.objects.count(), 0)
+
+  @override_settings(EMAIL_DELIVERY_CONFIGURED=False)
+  def test_password_reset_without_email_is_explicit(self) -> None:
+    self.register()
+    response = self.post_json(
+      "/api/auth/password/reset", {"email": "diseno@tarifa.mx"}
+    )
+    self.assertEqual(response.status_code, 503)
+    self.assertIn("no está habilitada", response.json()["error"])
 
   def test_recommendations_use_profile(self) -> None:
     token = self.register()["token"]

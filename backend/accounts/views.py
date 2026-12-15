@@ -6,6 +6,7 @@ import secrets
 import logging
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib.auth import authenticate
@@ -14,7 +15,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db.models import Q
-from django.http import HttpRequest, JsonResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django.utils.http import urlsafe_base64_encode
@@ -201,7 +202,10 @@ def cv(request: HttpRequest) -> JsonResponse:
 
   if request.method == "DELETE":
     if existing:
-      existing.file.delete(save=False)
+      try:
+        existing.file.delete(save=False)
+      except Exception:
+        logger.warning("No se pudo borrar el archivo físico del CV.", exc_info=True)
       existing.delete()
     return JsonResponse({"cv": None})
 
@@ -224,18 +228,60 @@ def cv(request: HttpRequest) -> JsonResponse:
   upload.seek(0)
 
   if existing:
-    existing.file.delete(save=False)
+    try:
+      existing.file.delete(save=False)
+    except Exception:
+      logger.warning("No se pudo borrar el CV anterior.", exc_info=True)
     existing.delete()
 
   record = CV.objects.create(
     profile=profile_obj,
     file=upload,
+    data=raw,
     original_name=(upload.name or "cv")[:255],
     size=upload.size,
     content_type=(upload.content_type or "")[:120],
     text=text,
   )
   return JsonResponse({"cv": cv_payload(record)}, status=201)
+
+
+@require_GET
+@token_required
+def cv_file(request: HttpRequest) -> HttpResponse:
+  """Descarga el CV guardado, aunque el disco del servidor se haya reiniciado."""
+  user: User = request.user  # type: ignore[attr-defined]
+  profile_obj = ensure_profile(user)
+  record = CV.objects.filter(profile=profile_obj).first()
+  if record is None:
+    return JsonResponse({"error": "Todavía no has subido un CV."}, status=404)
+
+  raw = bytes(record.data or b"")
+  if not raw and record.file:
+    try:
+      record.file.open("rb")
+      raw = record.file.read()
+    except Exception:
+      logger.warning("No se pudo leer el archivo físico del CV.", exc_info=True)
+      raw = b""
+    finally:
+      try:
+        record.file.close()
+      except Exception:
+        pass
+
+  if not raw:
+    return JsonResponse(
+      {"error": "El archivo ya no está disponible. Vuelve a subirlo."},
+      status=404,
+    )
+
+  response = HttpResponse(
+    raw, content_type=record.content_type or "application/octet-stream"
+  )
+  filename = quote(record.original_name or "cv")
+  response["Content-Disposition"] = f"attachment; filename*=UTF-8''{filename}"
+  return response
 
 
 @require_GET
@@ -309,6 +355,17 @@ def password_reset_request(request: HttpRequest) -> JsonResponse:
     validate_email(email)
   except ValidationError:
     return JsonResponse({"error": "Correo inválido.", "fields": {"email": "Formato inválido"}}, status=400)
+
+  if not getattr(settings, "EMAIL_DELIVERY_CONFIGURED", False):
+    return JsonResponse(
+      {
+        "error": (
+          "La recuperación por correo todavía no está habilitada. "
+          "Puedes seguir usando tu cuenta si recuerdas tu contraseña."
+        )
+      },
+      status=503,
+    )
 
   user = User.objects.filter(email__iexact=email, is_active=True).first()
   # Siempre respondemos 200 para no revelar si el correo existe
