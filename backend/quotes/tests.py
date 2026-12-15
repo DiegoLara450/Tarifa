@@ -650,6 +650,52 @@ class PaymentCheckoutAuthTests(TestCase):
             sent["back_url"], "https://tretch.netlify.app/cuenta?plan=pro&pago=mp"
         )
 
+    def test_premium_checkout_reuses_pending_preapproval(self) -> None:
+        self.profile.mp_preapproval_id = "pre-existing"
+        self.profile.save(update_fields=["mp_preapproval_id", "updated_at"])
+        fake = Mock(ok=True)
+        fake.json.return_value = {
+            "id": "pre-existing",
+            "status": "pending",
+            "init_point": "https://mp.example/existing",
+        }
+        with patch("quotes.views.requests.get", return_value=fake), patch(
+            "quotes.views.requests.post"
+        ) as post:
+            response = self.client.post(
+                "/api/premium/subscription",
+                data="{}",
+                content_type="application/json",
+                HTTP_AUTHORIZATION=self.auth,
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["reused"])
+        self.assertEqual(
+            response.json()["initPoint"], "https://mp.example/existing"
+        )
+        post.assert_not_called()
+
+    def test_premium_checkout_rejects_active_subscription(self) -> None:
+        self.profile.mp_preapproval_id = "pre-active"
+        self.profile.save(update_fields=["mp_preapproval_id", "updated_at"])
+        fake = Mock(ok=True)
+        fake.json.return_value = {
+            "id": "pre-active",
+            "status": "authorized",
+            "init_point": "https://mp.example/active",
+        }
+        with patch("quotes.views.requests.get", return_value=fake), patch(
+            "quotes.views.requests.post"
+        ) as post:
+            response = self.client.post(
+                "/api/premium/subscription",
+                data="{}",
+                content_type="application/json",
+                HTTP_AUTHORIZATION=self.auth,
+            )
+        self.assertEqual(response.status_code, 409)
+        post.assert_not_called()
+
     def test_pass_checkout_uses_custom_bearer_token(self) -> None:
         fake = self._fake_post(
             {"id": "pref-999", "init_point": "https://mp.example/pass"}
@@ -751,3 +797,62 @@ class PaymentCheckoutAuthTests(TestCase):
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.plan, "pass")
         self.assertEqual(self.profile.mp_pass_token, "")
+
+
+@override_settings(
+    ALLOWED_HOSTS=["testserver"],
+    MERCADO_PAGO_WEBHOOK_SECRET="",
+    MP_ACCESS_TOKEN="test-token",
+)
+class PassPaymentWebhookTests(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(
+            username="pase", email="pase@example.com", password="secreto123"
+        )
+        self.profile = Profile.objects.create(user=self.user, plan="free")
+        self.profile.mp_pass_token = "tok-pass"
+        self.profile.save(update_fields=["mp_pass_token", "updated_at"])
+
+    @staticmethod
+    def _json_response(payload):
+        response = Mock(ok=True)
+        response.json.return_value = payload
+        return response
+
+    def _post_payment(self, status: str):
+        payload = {
+            "id": 888,
+            "status": status,
+            "external_reference": (
+                f"plan:pass:user:{self.user.id}:tok-pass"
+            ),
+        }
+        with patch(
+            "quotes.views.requests.get",
+            return_value=self._json_response(payload),
+        ):
+            return self.client.post(
+                "/api/webhooks/mercadopago?topic=payment&data.id=888",
+                data="{}",
+                content_type="application/json",
+            )
+
+    def test_approved_pass_payment_activates_24_hours(self) -> None:
+        before = timezone.now()
+        response = self._post_payment("approved")
+        self.assertEqual(response.status_code, 200)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan, "pass")
+        self.assertTrue(_plan_active(self.profile))
+        self.assertGreater(
+            self.profile.plan_active_until,
+            before + timedelta(hours=23),
+        )
+        self.assertEqual(self.profile.mp_pass_token, "")
+
+    def test_pending_pass_payment_does_not_activate(self) -> None:
+        response = self._post_payment("pending")
+        self.assertEqual(response.status_code, 200)
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.plan, "free")
+        self.assertIsNone(self.profile.plan_active_until)

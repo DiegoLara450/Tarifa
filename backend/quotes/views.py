@@ -631,6 +631,29 @@ def create_premium_subscription(request: HttpRequest) -> JsonResponse:
   if profile is None:
     profile = Profile.objects.create(user=user, display_name=user.first_name or user.username)
 
+  # Reutiliza un checkout pendiente para no crear suscripciones duplicadas si
+  # la persona vuelve a pulsar el botón o recarga la página.
+  if profile.mp_preapproval_id:
+    existing = _mp_api_get(f"/preapproval/{profile.mp_preapproval_id}")
+    if existing and str(existing.get("status") or "") == "pending":
+      existing_init = str(
+        existing.get("init_point") or existing.get("sandbox_init_point") or ""
+      )
+      if existing_init:
+        return JsonResponse(
+          {
+            "ok": True,
+            "preapprovalId": profile.mp_preapproval_id,
+            "initPoint": existing_init,
+            "plan": "pro",
+            "reused": True,
+          }
+        )
+    if existing and str(existing.get("status") or "") == "authorized":
+      return JsonResponse(
+        {"error": "Tu suscripción Pro ya está activa."}, status=409
+      )
+
   public_base = (getattr(settings, "PUBLIC_SITE_URL", "") or "").rstrip("/")
   back_url = (
     f"{public_base}/cuenta?plan=pro&pago=mp"

@@ -1143,6 +1143,22 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
       ? `Vigente hasta el ${new Date(profile.planActiveUntil).toLocaleString("es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}. PDFs sin marca de agua y con tu logotipo.`
       : "Tu plan está activo: PDFs sin marca de agua y con tu logotipo.")
     : "3 PDFs gratis. Luego aparecerá una marca de agua.";
+  const passBtn = document.querySelector<HTMLButtonElement>("#plan-pass-btn");
+  const proBtn = document.querySelector<HTMLButtonElement>("#premium-btn");
+  if (passBtn) {
+   const includedInPro = active && plan === "pro";
+   passBtn.disabled = includedInPro;
+   passBtn.textContent = includedInPro
+    ? "Incluido en Pro"
+    : active && plan === "pass"
+     ? "Extender pase $25"
+     : "Comprar pase diario $25";
+  }
+  if (proBtn) {
+   const proActive = active && plan === "pro";
+   proBtn.disabled = proActive;
+   proBtn.textContent = proActive ? "Pro activo" : "Activar Pro $69/mes";
+  }
   try {
     const raw = localStorage.getItem("tarifa-user");
     if (raw) {
