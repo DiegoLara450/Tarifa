@@ -399,6 +399,35 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     });
    }
 
+   async function resolveCurrentPlan(): Promise<"free" | "pass" | "pro"> {
+    const { getLocalPlan, setLocalPlan } = await import("../lib/plan");
+    const local = getLocalPlan();
+    try {
+     const { getSession, getToken } = await import("../lib/account");
+     if (!getToken()) {
+      setLocalPlan("free");
+      return "free";
+     }
+     const session = await getSession();
+     const profile = session.authenticated ? session.user?.profile : null;
+     if (!profile) {
+      setLocalPlan("free");
+      return "free";
+     }
+     const active = Boolean(profile.planActive);
+     const plan =
+      active && profile.plan === "pro"
+       ? "pro"
+       : active && profile.plan === "pass"
+        ? "pass"
+        : "free";
+     setLocalPlan(plan, plan === "free" ? null : profile.planActiveUntil);
+     return plan;
+    } catch {
+     return local;
+    }
+   }
+
    void (async () => {
     try {
      const plan = await resolveCurrentPlan();
@@ -1114,35 +1143,6 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    doc.setFontSize(8);
    doc.setTextColor(180, 70, 70);
    doc.text("PDF con marca de agua (plan gratis). Activa un plan desde tu cuenta para quitarla y agregar tu logo.", pageWidth / 2, pageHeight - 7, { align: "center" });
-  }
-
-  async function resolveCurrentPlan(): Promise<"free" | "pass" | "pro"> {
-   const { getLocalPlan, setLocalPlan } = await import("../lib/plan");
-   const local = getLocalPlan();
-   try {
-    const { getSession, getToken } = await import("../lib/account");
-    if (!getToken()) {
-     setLocalPlan("free");
-     return "free";
-    }
-    const session = await getSession();
-    const profile = session.authenticated ? session.user?.profile : null;
-    if (!profile) {
-     setLocalPlan("free");
-     return "free";
-    }
-    const active = Boolean(profile.planActive);
-    const plan =
-     active && profile.plan === "pro"
-      ? "pro"
-      : active && profile.plan === "pass"
-       ? "pass"
-       : "free";
-    setLocalPlan(plan, plan === "free" ? null : profile.planActiveUntil);
-    return plan;
-   } catch {
-    return local;
-   }
   }
 
   async function downloadPdf() {
