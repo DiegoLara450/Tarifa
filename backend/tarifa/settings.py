@@ -1,9 +1,15 @@
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Durante `manage.py test` apagamos límites y otros efectos que dependen de
+# infraestructura para que la suite sea determinista.
+TESTING = "test" in sys.argv
 
 
 def env_list(name: str, default: str = "") -> list[str]:
@@ -35,8 +41,10 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
   "django.middleware.security.SecurityMiddleware",
+  "django.middleware.clickjacking.XFrameOptionsMiddleware",
   "corsheaders.middleware.CorsMiddleware",
   "django.middleware.common.CommonMiddleware",
+  "django.middleware.csrf.CsrfViewMiddleware",
 ]
 
 ROOT_URLCONF = "tarifa.urls"
@@ -88,15 +96,29 @@ CORS_ALLOWED_ORIGIN_REGEXES = env_list(
   r"^http://localhost:\d+$,^http://127\.0\.0\.1:\d+$,^https://.*\.netlify\.app$",
 )
 CORS_ALLOW_ALL_ORIGINS = env_bool("CORS_ALLOW_ALL_ORIGINS", False)
+CORS_ALLOW_HEADERS = [*default_headers, "x-contact-token", "x-insights-token"]
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 if not DEBUG:
   SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+  # El health check de Render llega por HTTP interno; lo dejamos exento para
+  # que la plataforma no marque el servicio como caído.
+  SECURE_REDIRECT_EXEMPT = [r"^api/health/?$"]
+  SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "31536000"))
+  SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+  SECURE_HSTS_PRELOAD = False
   SESSION_COOKIE_SECURE = True
   CSRF_COOKIE_SECURE = True
   SECURE_CONTENT_TYPE_NOSNIFF = True
   SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
   X_FRAME_OPTIONS = "DENY"
+
+
+def client_ip(request) -> str:
+  """IP real detrás del proxy de Render (X-Forwarded-For)."""
+  forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+  first = forwarded.split(",")[0].strip()
+  return first or request.META.get("REMOTE_ADDR", "")
 
 # Cache configuration for rate limiting
 REDIS_URL = os.environ.get("REDIS_URL", "").strip()
@@ -142,8 +164,11 @@ RESEARCH_CONSENT_VERSION = os.environ.get("RESEARCH_CONSENT_VERSION", "2026-12")
 INSIGHTS_TOKEN = os.environ.get("INSIGHTS_TOKEN", "")
 
 # Rate limiting (habilitado por defecto en producción; puede apagarse por env).
-RATELIMIT_ENABLE = env_bool("RATELIMIT_ENABLE", not DEBUG)
+RATELIMIT_ENABLE = env_bool("RATELIMIT_ENABLE", not DEBUG) and not TESTING
 RATELIMIT_USE_CACHE = "default"
+# Render está detrás de un proxy: sin esto todos los usuarios compartirían la
+# misma IP y un solo atacante podría bloquear a todos.
+RATELIMIT_IP_META_KEY = client_ip
 
 # DRF settings
 REST_FRAMEWORK = {
@@ -191,6 +216,9 @@ EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.environ.get(
   "DEFAULT_FROM_EMAIL", "Tarifapp <noreply@tarifapp.app>"
 )
+# Buzón que recibe los mensajes del formulario de contacto. Si no se define,
+# se usa la misma dirección de salida.
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", DEFAULT_FROM_EMAIL).strip()
 # El backend de consola no entrega correos reales: úsalo solo en desarrollo.
 EMAIL_DELIVERY_CONFIGURED = (
   bool(EMAIL_HOST)

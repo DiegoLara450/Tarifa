@@ -9,6 +9,12 @@ urlpatterns = [
     path("api/health", health),
     path("api/quote", quote),
     path("api/auth/", include("accounts.urls")),
+    path("api/contact", account_views.contact),
+    path("api/contact/messages", account_views.contact_messages),
+    path(
+      "api/contact/messages/<int:message_id>",
+      account_views.contact_message_update,
+    ),
     path("api/profile", account_views.profile),
     path("api/profile/cv", account_views.cv),
     path("api/profile/cv/file", account_views.cv_file),

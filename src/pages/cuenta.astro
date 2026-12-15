@@ -74,6 +74,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
      </a>
   <div class="header-actions">
    <a class="header-link" href="/">Calculadora</a>
+   <a class="header-link" href="/contacto">Contacto</a>
    <button
    class="theme-toggle"
    id="theme-toggle"
@@ -351,6 +352,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    <a href="#datos">Costos y datos</a>
    <a href="#cv">Currículum</a>
    <a href="#empleos">Oportunidades</a>
+   <a href="#cuenta">Cuenta y datos</a>
    </nav>
 
    <button class="ghost-btn account-logout" id="logout" type="button">
@@ -824,6 +826,68 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    </div>
    <div id="jobs-result" class="jobs-result" hidden></div>
    </section>
+
+   <section class="account-panel account-danger" id="cuenta" aria-labelledby="account-danger-title">
+   <div class="account-panel-head">
+    <div>
+    <p class="account-kicker">04 · Cuenta</p>
+    <h2 id="account-danger-title">Eliminar mi cuenta</h2>
+    <p>
+     Borra tu perfil, tu CV y tus sesiones. Las cotizaciones anónimas
+     no están ligadas a tu cuenta y no se pueden relacionar contigo.
+    </p>
+    </div>
+   </div>
+   <button class="ghost-btn danger-btn" id="delete-account-open" type="button">
+    Eliminar mi cuenta
+   </button>
+   <form
+    id="delete-account-form"
+    class="account-form account-form--single"
+    hidden
+    novalidate
+   >
+    <p class="account-note">
+     Esta acción no se puede deshacer. Escribe <strong>ELIMINAR</strong> y
+     confirma con tu contraseña.
+    </p>
+    <div class="account-field">
+     <label for="delete-confirm">Confirmación</label>
+     <input
+      id="delete-confirm"
+      name="confirm"
+      type="text"
+      autocomplete="off"
+      placeholder="ELIMINAR"
+      required
+     />
+    </div>
+    <div class="account-field">
+     <label for="delete-password">Contraseña</label>
+     <input
+      id="delete-password"
+      name="password"
+      type="password"
+      autocomplete="current-password"
+      required
+     />
+    </div>
+    <p
+     class="account-status is-error"
+     id="delete-account-error"
+     role="alert"
+     hidden
+    ></p>
+    <div class="account-actions">
+     <button class="ghost-btn danger-btn" type="submit">
+      Confirmar eliminación
+     </button>
+     <button class="ghost-btn" id="delete-account-cancel" type="button">
+      Cancelar
+     </button>
+    </div>
+   </form>
+   </section>
   </div>
   </section>
 
@@ -831,6 +895,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <span>Tarifapp</span>
   <span>Perfil y oportunidades · GDL</span>
   <a href="/">Calculadora</a>
+  <a href="/contacto">Contacto</a>
   <a href="/preguntas-frecuentes">Preguntas frecuentes</a>
   <a href="/terminos-y-condiciones">Términos y condiciones</a>
   <a href="/privacidad">Privacidad</a>
@@ -842,6 +907,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   ApiError,
   clearToken,
   confirmPasswordReset,
+  deleteAccount,
   deleteCv,
   downloadCv,
   createPremiumSubscription,
@@ -938,6 +1004,18 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   const cvPick = document.querySelector<HTMLButtonElement>("#cv-pick")!;
   const cvDownload = document.querySelector<HTMLButtonElement>("#cv-download")!;
   const cvDelete = document.querySelector<HTMLButtonElement>("#cv-delete")!;
+  const deleteAccountOpen =
+  document.querySelector<HTMLButtonElement>("#delete-account-open")!;
+  const deleteAccountForm =
+  document.querySelector<HTMLFormElement>("#delete-account-form")!;
+  const deleteAccountCancel =
+  document.querySelector<HTMLButtonElement>("#delete-account-cancel")!;
+  const deleteAccountError =
+  document.querySelector<HTMLElement>("#delete-account-error")!;
+  const deleteConfirmInput =
+  document.querySelector<HTMLInputElement>("#delete-confirm")!;
+  const deletePasswordInput =
+  document.querySelector<HTMLInputElement>("#delete-password")!;
   const cvDrop = document.querySelector<HTMLElement>("#cv-drop")!;
   const cvName = document.querySelector<HTMLElement>("#cv-name")!;
   const cvMeta = document.querySelector<HTMLElement>("#cv-meta")!;
@@ -1309,6 +1387,14 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   jobsResult.hidden = state !== "result";
   }
 
+  function resetDeleteAccountForm(): void {
+  deleteAccountForm.hidden = true;
+  deleteAccountOpen.hidden = false;
+  deleteConfirmInput.value = "";
+  deletePasswordInput.value = "";
+  setError(deleteAccountError, null);
+  }
+
   function showAuth(): void {
   setLocalPlan("free");
   try {
@@ -1319,6 +1405,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   activateAuthTab(authTabs[0]);
   setError(loginError, null);
   setError(registerError, null);
+  resetDeleteAccountForm();
   }
 
   function showApp(user: AccountUser): void {
@@ -1327,6 +1414,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   appView.hidden = false;
   fillProfile(user);
   setJobsState("empty");
+  resetDeleteAccountForm();
   }
 
   function renderJobs(data: Recommendations): void {
@@ -1870,6 +1958,55 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   setStatus(profileStatus, "");
   setStatus(cvStatus, "");
   showAuth();
+  });
+
+  deleteAccountOpen.addEventListener("click", () => {
+  deleteAccountOpen.hidden = true;
+  deleteAccountForm.hidden = false;
+  setError(deleteAccountError, null);
+  deleteConfirmInput.value = "";
+  deletePasswordInput.value = "";
+  deleteConfirmInput.focus();
+  });
+
+  deleteAccountCancel.addEventListener("click", () => {
+  deleteAccountForm.hidden = true;
+  deleteAccountOpen.hidden = false;
+  setError(deleteAccountError, null);
+  deleteConfirmInput.value = "";
+  deletePasswordInput.value = "";
+  });
+
+  deleteAccountForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  setError(deleteAccountError, null);
+  const confirm = deleteConfirmInput.value.trim().toUpperCase();
+  if (confirm !== "ELIMINAR") {
+   setError(deleteAccountError, "Escribe ELIMINAR para confirmar.");
+   return;
+  }
+  if (!deletePasswordInput.value) {
+   setError(deleteAccountError, "Escribe tu contraseña.");
+   return;
+  }
+  const submit = deleteAccountForm.querySelector<HTMLButtonElement>(
+   "button[type=submit]",
+  )!;
+  submit.disabled = true;
+  try {
+   await deleteAccount(deletePasswordInput.value, confirm);
+   currentUser = null;
+   setLocalPlan("free");
+   window.alert("Tu cuenta y tus datos se eliminaron. Hasta pronto.");
+   window.location.href = "/";
+  } catch (error) {
+   setError(
+    deleteAccountError,
+    apiErrorText(error, "No pudimos eliminar tu cuenta."),
+   );
+  } finally {
+   submit.disabled = false;
+  }
   });
 
   const header = document.querySelector<HTMLElement>(".site-header");

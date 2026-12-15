@@ -5,11 +5,13 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from django.contrib.auth.models import User
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 
-from accounts.models import CV, OperatingCost
+from accounts.models import CV, ContactMessage, OperatingCost
 
 
 class AccountApiTests(TestCase):
@@ -450,3 +452,124 @@ class AccountApiTests(TestCase):
       if line.strip()
     ]
     self.assertEqual(rows, [])
+
+  def test_delete_account_requires_password_and_removes_data(self) -> None:
+    token = self.register(email="borrar@tarifa.mx")["token"]
+    upload = SimpleUploadedFile(
+      "cv.txt", b"Branding y diseno editorial", content_type="text/plain"
+    )
+    self.client.post(
+      "/api/profile/cv",
+      {"file": upload},
+      HTTP_AUTHORIZATION=f"Bearer {token}",
+    )
+    self.assertEqual(CV.objects.count(), 1)
+    ContactMessage.objects.create(
+      email="borrar@tarifa.mx",
+      message="Quiero eliminar mi cuenta y todos mis datos.",
+    )
+
+    wrong = self.post_json(
+      "/api/auth/account/delete",
+      {"password": "incorrecta", "confirm": "ELIMINAR"},
+      token,
+    )
+    self.assertEqual(wrong.status_code, 403)
+    self.assertTrue(User.objects.filter(email="borrar@tarifa.mx").exists())
+
+    ok = self.post_json(
+      "/api/auth/account/delete",
+      {"password": "secreto123", "confirm": "ELIMINAR"},
+      token,
+    )
+    self.assertEqual(ok.status_code, 200, ok.content)
+    self.assertFalse(User.objects.filter(email="borrar@tarifa.mx").exists())
+    self.assertEqual(CV.objects.count(), 0)
+    self.assertEqual(OperatingCost.objects.count(), 0)
+    self.assertEqual(ContactMessage.objects.count(), 0)
+
+  @override_settings(INSIGHTS_TOKEN="soporte-test")
+  def test_contact_form_stores_message_and_is_listed_with_token(self) -> None:
+    bad = self.post_json(
+      "/api/contact",
+      {"email": "no-es-correo", "message": "muy corto"},
+    )
+    self.assertEqual(bad.status_code, 400)
+
+    ok = self.post_json(
+      "/api/contact",
+      {
+        "name": "Ana",
+        "email": "ana@example.com",
+        "message": "Necesito ayuda con mi cuenta y con el pago del plan.",
+        "page": "/contacto",
+      },
+    )
+    self.assertEqual(ok.status_code, 201, ok.content)
+    self.assertEqual(ContactMessage.objects.count(), 1)
+
+    honeypot = self.post_json(
+      "/api/contact",
+      {
+        "email": "bot@example.com",
+        "message": "Este mensaje es suficientemente largo para pasar el filtro.",
+        "website": "https://spam.example.com",
+      },
+    )
+    self.assertEqual(honeypot.status_code, 201)
+    self.assertEqual(ContactMessage.objects.count(), 1)
+
+    unauthorized = self.client.get("/api/contact/messages")
+    self.assertEqual(unauthorized.status_code, 401)
+    listed = self.client.get(
+      "/api/contact/messages", HTTP_X_INSIGHTS_TOKEN="soporte-test"
+    )
+    self.assertEqual(listed.status_code, 200)
+    payload = listed.json()
+    self.assertEqual(payload["total"], 1)
+    self.assertEqual(payload["unhandled"], 1)
+    self.assertEqual(payload["messages"][0]["email"], "ana@example.com")
+
+    message_id = payload["messages"][0]["id"]
+    marked = self.client.post(
+      f"/api/contact/messages/{message_id}",
+      data=json.dumps({"handled": True}),
+      content_type="application/json",
+      HTTP_X_INSIGHTS_TOKEN="soporte-test",
+    )
+    self.assertEqual(marked.status_code, 200, marked.content)
+    self.assertEqual(ContactMessage.objects.get(pk=message_id).handled, True)
+
+  @override_settings(
+    EMAIL_DELIVERY_CONFIGURED=True,
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    CONTACT_EMAIL="soporte@tarifa.test",
+  )
+  def test_contact_form_sends_reply_to_when_email_configured(self) -> None:
+    response = self.post_json(
+      "/api/contact",
+      {
+        "name": "Ana",
+        "email": "ana@example.com",
+        "message": "Necesito ayuda con el cobro de mi suscripción Pro.",
+      },
+    )
+    self.assertEqual(response.status_code, 201, response.content)
+    self.assertEqual(len(mail.outbox), 1)
+    self.assertEqual(mail.outbox[0].to, ["soporte@tarifa.test"])
+    self.assertEqual(mail.outbox[0].reply_to, ["ana@example.com"])
+
+  @override_settings(
+    EMAIL_DELIVERY_CONFIGURED=True,
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    PUBLIC_SITE_URL="https://tarifa.test",
+  )
+  def test_password_reset_sends_working_link(self) -> None:
+    self.register(email="reset@tarifa.mx")
+    response = self.post_json(
+      "/api/auth/password/reset", {"email": "reset@tarifa.mx"}
+    )
+    self.assertEqual(response.status_code, 200, response.content)
+    self.assertEqual(len(mail.outbox), 1)
+    self.assertIn("https://tarifa.test/cuenta#/reset/", mail.outbox[0].body)
+    self.assertIn("24 horas", mail.outbox[0].body)

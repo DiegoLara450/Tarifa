@@ -205,6 +205,17 @@ export async function logout(): Promise<void> {
   }
 }
 
+export async function deleteAccount(
+  password: string,
+  confirm: string,
+): Promise<void> {
+  await api("/api/auth/account/delete", {
+    method: "POST",
+    body: JSON.stringify({ password, confirm }),
+  });
+  clearToken();
+}
+
 export async function saveProfile(
   profile: Partial<Profile>,
 ): Promise<{ profile: Profile; user: AccountUser }> {

@@ -1,0 +1,352 @@
+---
+import "../styles/global.css";
+
+const siteUrl = (import.meta.env.PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
+---
+
+<!doctype html>
+<html lang="es-MX">
+ <head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1" />
+ <meta name="robots" content="noindex,nofollow" />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content="#f5f5f7"
+ />
+ <meta
+  name="theme-color"
+  media="(prefers-color-scheme: dark)"
+  content="#000000"
+ />
+ <meta name="color-scheme" content="light dark" />
+ <script is:inline>
+  (() => {
+  try {
+   const stored = localStorage.getItem("tarifa-theme");
+   const dark = stored
+   ? stored === "dark"
+   : window.matchMedia("(prefers-color-scheme: dark)").matches;
+   document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch {
+   document.documentElement.dataset.theme = "light";
+  }
+  })();
+ </script>
+ <title>Bandeja de soporte · Tarifapp</title>
+ <meta name="description" content="Bandeja interna de mensajes de soporte de Tarifapp." />
+ <meta property="og:title" content="Bandeja de soporte · Tarifapp" />
+ <meta property="og:description" content="Acceso interno." />
+ <meta property="og:image" content={ogImage} />
+ <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+ <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+ <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+ <link rel="manifest" href="/manifest.webmanifest" />
+ </head>
+ <body>
+ <a class="skip-link" href="#main">Saltar al contenido</a>
+ <header class="site-header">
+  <div class="site-header-inner">
+  <a class="brand" href="/" aria-label="Tarifapp, inicio">
+   <span class="brand-mark">
+   <img class="brand-icon" src="/brand/tarifa-icon.png" alt="" width="27" height="27" aria-hidden="true" />
+   <img class="brand-wordmark" src="/brand/tarifa-wordmark.png" alt="Tarifapp" width="150" height="30" />
+   </span>
+  </a>
+  <div class="header-actions">
+   <a class="header-link" href="/">Calculadora</a>
+   <a class="header-link" href="/contacto">Contacto</a>
+   <button
+   class="theme-toggle"
+   id="theme-toggle"
+   type="button"
+   aria-label="Cambiar tema"
+   aria-pressed="false"
+   >
+   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="4.2"></circle>
+    <path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+   </svg>
+   </button>
+  </div>
+  </div>
+ </header>
+
+ <main class="page legal-page" id="main">
+  <section class="hero legal-hero" aria-labelledby="inbox-title">
+  <p class="eyebrow">Interno</p>
+  <h1 id="inbox-title">Bandeja de soporte</h1>
+  <p class="lead">
+   Mensajes enviados desde el formulario de contacto. Esta página no está
+   enlazada en el sitio y pide un token de acceso.
+  </p>
+  </section>
+
+  <article class="legal-card">
+  <section aria-labelledby="token-title">
+   <h2 id="token-title">Acceso</h2>
+   <p>
+   Pega el token configurado en la variable <code>INSIGHTS_TOKEN</code> del
+   backend. Se guarda solo en esta pestaña mientras esté abierta.
+   </p>
+   <form id="token-form" class="account-form account-form--single">
+   <div class="account-field">
+    <label for="inbox-token">Token de soporte</label>
+    <input
+    id="inbox-token"
+    name="token"
+    type="password"
+    autocomplete="off"
+    spellcheck="false"
+    required
+    />
+   </div>
+   <div class="account-actions">
+    <button class="submit" type="submit">Entrar a la bandeja</button>
+    <button class="ghost-btn" id="token-clear" type="button">Olvidar token</button>
+   </div>
+   <p class="account-status" id="inbox-status" role="status" aria-live="polite"></p>
+   </form>
+  </section>
+
+  <section aria-labelledby="messages-title" id="inbox-panel" hidden>
+   <h2 id="messages-title">Mensajes</h2>
+   <p class="account-note" id="inbox-summary"></p>
+   <div class="inbox-list" id="inbox-list"></div>
+  </section>
+  </article>
+
+  <footer class="site-footer">
+  <span>Tarifapp</span>
+  <span>Bandeja interna</span>
+  <a href="/">Calculadora</a>
+  <a href="/contacto">Contacto</a>
+  </footer>
+ </main>
+
+ <script>
+  import { API_URL } from "../lib/api";
+
+  const TOKEN_KEY = "tarifapp-support-token";
+  const form = document.querySelector<HTMLFormElement>("#token-form")!;
+  const tokenInput = document.querySelector<HTMLInputElement>("#inbox-token")!;
+  const clearButton = document.querySelector<HTMLButtonElement>("#token-clear")!;
+  const status = document.querySelector<HTMLElement>("#inbox-status")!;
+  const panel = document.querySelector<HTMLElement>("#inbox-panel")!;
+  const summary = document.querySelector<HTMLElement>("#inbox-summary")!;
+  const list = document.querySelector<HTMLElement>("#inbox-list")!;
+
+  type ContactMessage = {
+  id: number;
+  name: string;
+  email: string;
+  message: string;
+  page: string;
+  handled: boolean;
+  createdAt: string;
+  };
+
+  function getToken(): string {
+  return sessionStorage.getItem(TOKEN_KEY) || "";
+  }
+
+  function setStatus(message: string, error = false): void {
+  status.textContent = message;
+  status.classList.toggle("is-error", error);
+  }
+
+  function formatDate(value: string): string {
+  try {
+   return new Intl.DateTimeFormat("es-MX", {
+   dateStyle: "medium",
+   timeStyle: "short",
+   }).format(new Date(value));
+  } catch {
+   return value;
+  }
+  }
+
+  async function updateHandled(id: number, handled: boolean): Promise<void> {
+  const response = await fetch(`${API_URL}/api/contact/messages/${id}`, {
+   method: "POST",
+   headers: {
+   Accept: "application/json",
+   "Content-Type": "application/json",
+   "X-Contact-Token": getToken(),
+   },
+   body: JSON.stringify({ handled }),
+  });
+  if (!response.ok) {
+   const payload = (await response.json().catch(() => ({}))) as {
+   error?: string;
+   };
+   throw new Error(payload.error || "No pudimos actualizar el mensaje.");
+  }
+  await load();
+  }
+
+  function renderMessage(item: ContactMessage): HTMLElement {
+  const article = document.createElement("article");
+  article.className = "inbox-item";
+  article.classList.toggle("is-handled", item.handled);
+
+  const head = document.createElement("div");
+  head.className = "inbox-head";
+  const who = document.createElement("div");
+  const name = document.createElement("strong");
+  name.textContent = item.name || item.email;
+  const email = document.createElement("a");
+  email.href = `mailto:${item.email}`;
+  email.textContent = item.email;
+  email.className = "inbox-email";
+  who.append(name, email);
+  const badge = document.createElement("span");
+  badge.className = "inbox-badge";
+  badge.textContent = item.handled ? "Atendido" : "Pendiente";
+  head.append(who, badge);
+
+  const meta = document.createElement("p");
+  meta.className = "inbox-meta";
+  meta.textContent = `${formatDate(item.createdAt)}${item.page ? ` · ${item.page}` : ""}`;
+
+  const body = document.createElement("p");
+  body.className = "inbox-message";
+  body.textContent = item.message;
+
+  const actions = document.createElement("div");
+  actions.className = "inbox-actions";
+  const reply = document.createElement("a");
+  reply.className = "ghost-btn";
+  reply.href = `mailto:${item.email}?subject=${encodeURIComponent("Respuesta de soporte de Tarifapp")}`;
+  reply.textContent = "Responder por correo";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "ghost-btn";
+  toggle.textContent = item.handled ? "Marcar pendiente" : "Marcar atendido";
+  toggle.addEventListener("click", async () => {
+   toggle.disabled = true;
+   try {
+   await updateHandled(item.id, !item.handled);
+   } catch (error) {
+   setStatus(
+    error instanceof Error ? error.message : "No pudimos actualizar.",
+    true,
+   );
+   } finally {
+   toggle.disabled = false;
+   }
+  });
+  actions.append(reply, toggle);
+
+  article.append(head, meta, body, actions);
+  return article;
+  }
+
+  async function load(): Promise<void> {
+  const token = getToken();
+  if (!token) {
+   panel.hidden = true;
+   return;
+  }
+  setStatus("Cargando mensajes…");
+  const response = await fetch(`${API_URL}/api/contact/messages`, {
+   headers: {
+   Accept: "application/json",
+   "X-Contact-Token": token,
+   },
+  });
+  if (!response.ok) {
+   const payload = (await response.json().catch(() => ({}))) as {
+   error?: string;
+   };
+   panel.hidden = true;
+   throw new Error(payload.error || "Token inválido o bandeja no configurada.");
+  }
+  const payload = (await response.json()) as {
+   messages: ContactMessage[];
+   total: number;
+   unhandled: number;
+  };
+  panel.hidden = false;
+  summary.textContent = `${payload.total} mensaje${payload.total === 1 ? "" : "s"} en total · ${payload.unhandled} sin atender.`;
+  list.replaceChildren();
+  if (!payload.messages.length) {
+   const empty = document.createElement("p");
+   empty.className = "account-note";
+   empty.textContent = "Todavía no hay mensajes.";
+   list.append(empty);
+  } else {
+   payload.messages.forEach((item) => list.append(renderMessage(item)));
+  }
+  setStatus("Bandeja actualizada.");
+  }
+
+  form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const token = tokenInput.value.trim();
+  if (!token) return;
+  sessionStorage.setItem(TOKEN_KEY, token);
+  tokenInput.value = "";
+  try {
+   await load();
+  } catch (error) {
+   setStatus(
+   error instanceof Error ? error.message : "No pudimos abrir la bandeja.",
+   true,
+   );
+  }
+  });
+
+  clearButton.addEventListener("click", () => {
+  sessionStorage.removeItem(TOKEN_KEY);
+  panel.hidden = true;
+  list.replaceChildren();
+  setStatus("Token olvidado.");
+  });
+
+  const saved = getToken();
+  if (saved) {
+  load().catch((error) => {
+   setStatus(
+   error instanceof Error ? error.message : "No pudimos abrir la bandeja.",
+   true,
+   );
+  });
+  }
+
+  const header = document.querySelector<HTMLElement>(".site-header");
+  if (header) {
+  const syncHeader = () =>
+   header.classList.toggle("is-scrolled", window.scrollY > 8);
+  syncHeader();
+  window.addEventListener("scroll", syncHeader, { passive: true });
+  }
+
+  const themeToggle = document.querySelector<HTMLButtonElement>("#theme-toggle");
+  if (themeToggle) {
+  const root = document.documentElement;
+  const sync = () => {
+   const dark = root.dataset.theme === "dark";
+   themeToggle.setAttribute("aria-pressed", String(dark));
+   themeToggle.setAttribute(
+   "aria-label",
+   dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+   );
+  };
+  sync();
+  themeToggle.addEventListener("click", () => {
+   const dark = root.dataset.theme === "dark";
+   root.dataset.theme = dark ? "light" : "dark";
+   try {
+   localStorage.setItem("tarifa-theme", dark ? "light" : "dark");
+   } catch {
+   // Sin almacenamiento.
+   }
+   sync();
+  });
+  }
+ </script>
+ </body>
+</html>

@@ -4,6 +4,7 @@ import hmac
 import json
 import secrets
 import logging
+from functools import wraps
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
@@ -20,7 +21,8 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage, send_mail
+from django_ratelimit.decorators import ratelimit
 
 from quotes.insights import summarize_quotes
 
@@ -28,7 +30,7 @@ from .auth import issue_token, rotate_token, token_required, user_from_request
 from .cv_text import extract_text
 from .insights import summarize_research
 from .jobs import recommend
-from .models import CV
+from .models import CV, ContactMessage
 from .serializers import (
   apply_profile,
   cv_payload,
@@ -39,6 +41,30 @@ from .serializers import (
 
 ALLOWED_CV = {".pdf", ".doc", ".docx", ".txt", ".rtf", ".md"}
 CV_MAX_BYTES = 5 * 1024 * 1024
+
+
+def ratelimit_json(rate: str, key: str = "ip"):
+  """Aplica django-ratelimit y responde 429 en JSON en vez de HTML."""
+
+  def decorator(view):
+    @wraps(view)
+    @ratelimit(key=key, rate=rate, method="POST", block=False)
+    def wrapped(request: HttpRequest, *args, **kwargs):
+      if getattr(request, "limited", False):
+        return JsonResponse(
+          {
+            "error": (
+              "Demasiados intentos seguidos. Espera unos minutos e "
+              "inténtalo de nuevo."
+            )
+          },
+          status=429,
+        )
+      return view(request, *args, **kwargs)
+
+    return wrapped
+
+  return decorator
 
 
 def _json_body(request: HttpRequest) -> tuple[dict[str, Any] | None, JsonResponse | None]:
@@ -66,6 +92,7 @@ def session(request: HttpRequest) -> JsonResponse:
 
 @csrf_exempt
 @require_POST
+@ratelimit_json("10/h")
 def register(request: HttpRequest) -> JsonResponse:
   data, error = _json_body(request)
   if error:
@@ -118,6 +145,7 @@ def register(request: HttpRequest) -> JsonResponse:
 
 @csrf_exempt
 @require_POST
+@ratelimit_json("30/m")
 def login(request: HttpRequest) -> JsonResponse:
   data, error = _json_body(request)
   if error:
@@ -161,6 +189,45 @@ def logout(request: HttpRequest) -> JsonResponse:
 
     AuthToken.objects.filter(user=user).delete()
   return JsonResponse({"ok": True})
+
+
+@csrf_exempt
+@require_POST
+@ratelimit_json("5/h")
+@token_required
+def delete_account(request: HttpRequest) -> JsonResponse:
+  """Borra la cuenta y sus datos personales, con confirmación explícita."""
+  user: User = request.user  # type: ignore[attr-defined]
+  data, error = _json_body(request)
+  if error:
+    return error
+
+  password = str(data.get("password") or "")
+  confirm = str(data.get("confirm") or "").strip().upper()
+  if confirm != "ELIMINAR":
+    return JsonResponse(
+      {"error": "Escribe ELIMINAR para confirmar que quieres borrar tu cuenta."},
+      status=400,
+    )
+  if not password or not user.check_password(password):
+    return JsonResponse({"error": "La contraseña no es correcta."}, status=403)
+
+  profile = getattr(user, "profile", None)
+  cv_record = getattr(profile, "cv", None) if profile else None
+  if cv_record is not None and cv_record.file:
+    try:
+      cv_record.file.delete(save=False)
+    except Exception:
+      logger.warning("No se pudo borrar el archivo del CV al cerrar la cuenta.", exc_info=True)
+
+  # Los links de pago no se borran en cascada (user usa SET_NULL); los
+  # eliminamos para no conservar copias de datos de cobro.
+  from quotes.models import PaymentLink
+
+  PaymentLink.objects.filter(user=user).delete()
+  ContactMessage.objects.filter(email__iexact=user.email).delete()
+  user.delete()
+  return JsonResponse({"ok": True, "message": "Tu cuenta y tus datos se eliminaron."})
 
 
 @csrf_exempt
@@ -303,6 +370,136 @@ def _insights_token(request: HttpRequest) -> str:
   return request.headers.get("X-Insights-Token", "").strip()
 
 
+@csrf_exempt
+@require_POST
+@ratelimit_json("5/h")
+def contact(request: HttpRequest) -> JsonResponse:
+  """Formulario público de contacto. Guarda el mensaje y avisa por correo."""
+  data, error = _json_body(request)
+  if error:
+    return error
+
+  # Honeypot: los bots suelen rellenar este campo oculto.
+  if str(data.get("website") or "").strip():
+    return JsonResponse({"ok": True}, status=201)
+
+  name = str(data.get("name") or "").strip()[:120]
+  email = str(data.get("email") or "").strip().lower()
+  message = str(data.get("message") or "").strip()
+  page = str(data.get("page") or "").strip()[:200]
+
+  fields: dict[str, str] = {}
+  if not email:
+    fields["email"] = "Escribe tu correo."
+  else:
+    try:
+      validate_email(email)
+    except ValidationError:
+      fields["email"] = "Ese correo no parece válido."
+  if len(message) < 20:
+    fields["message"] = "Cuéntanos un poco más (mínimo 20 caracteres)."
+  elif len(message) > 4000:
+    fields["message"] = "El mensaje es demasiado largo (máximo 4,000 caracteres)."
+  if fields:
+    return JsonResponse(
+      {"error": "Revisa los campos marcados.", "fields": fields}, status=400
+    )
+
+  record = ContactMessage.objects.create(
+    name=name, email=email, message=message, page=page
+  )
+
+  if getattr(settings, "EMAIL_DELIVERY_CONFIGURED", False):
+    recipient = getattr(settings, "CONTACT_EMAIL", "") or settings.DEFAULT_FROM_EMAIL
+    if recipient:
+      try:
+        EmailMessage(
+          subject=f"Contacto Tarifapp · {email}",
+          body=(
+            f"Nombre: {name or '(sin nombre)'}\n"
+            f"Correo: {email}\n"
+            f"Página: {page or '(no indicada)'}\n\n"
+            f"{message}\n\n"
+            f"Mensaje #{record.pk} guardado en la base de Tarifapp."
+          ),
+          from_email=settings.DEFAULT_FROM_EMAIL,
+          to=[recipient],
+          reply_to=[email],
+        ).send(fail_silently=True)
+      except Exception:
+        logger.warning("No se pudo enviar el aviso de contacto.", exc_info=True)
+
+  return JsonResponse(
+    {
+      "ok": True,
+      "message": (
+        "Mensaje recibido. Te responderemos al correo que dejaste lo antes "
+        "posible."
+      ),
+    },
+    status=201,
+  )
+
+
+def _contact_inbox_error(request: HttpRequest) -> JsonResponse | None:
+  expected = getattr(settings, "INSIGHTS_TOKEN", "")
+  if not expected:
+    return JsonResponse(
+      {"error": "La bandeja de contacto no está configurada. Define INSIGHTS_TOKEN."},
+      status=503,
+    )
+  provided = _insights_token(request) or request.headers.get("X-Contact-Token", "")
+  if not provided or not hmac.compare_digest(provided, expected):
+    return JsonResponse({"error": "Token inválido."}, status=401)
+  return None
+
+
+@require_GET
+def contact_messages(request: HttpRequest) -> JsonResponse:
+  """Bandeja interna de contacto, protegida con INSIGHTS_TOKEN."""
+  error_response = _contact_inbox_error(request)
+  if error_response:
+    return error_response
+
+  messages = [
+    {
+      "id": item.pk,
+      "name": item.name,
+      "email": item.email,
+      "message": item.message,
+      "page": item.page,
+      "handled": item.handled,
+      "createdAt": item.created_at.isoformat(),
+    }
+    for item in ContactMessage.objects.order_by("-created_at")[:200]
+  ]
+  return JsonResponse(
+    {
+      "messages": messages,
+      "total": ContactMessage.objects.count(),
+      "unhandled": ContactMessage.objects.filter(handled=False).count(),
+    }
+  )
+
+
+@csrf_exempt
+@require_POST
+@ratelimit_json("120/m")
+def contact_message_update(request: HttpRequest, message_id: int) -> JsonResponse:
+  """Marca un mensaje como atendido o pendiente desde la bandeja interna."""
+  error_response = _contact_inbox_error(request)
+  if error_response:
+    return error_response
+  data, error = _json_body(request)
+  if error:
+    return error
+  handled = bool(data.get("handled"))
+  updated = ContactMessage.objects.filter(pk=message_id).update(handled=handled)
+  if not updated:
+    return JsonResponse({"error": "El mensaje no existe."}, status=404)
+  return JsonResponse({"ok": True, "handled": handled})
+
+
 @require_GET
 def insights_overview(request: HttpRequest) -> JsonResponse:
   """Panel interno con agregados, protegido por INSIGHTS_TOKEN."""
@@ -341,6 +538,7 @@ def insights_overview(request: HttpRequest) -> JsonResponse:
 
 @csrf_exempt
 @require_POST
+@ratelimit_json("5/h")
 def password_reset_request(request: HttpRequest) -> JsonResponse:
   """Solicita un email de restablecimiento de contraseña."""
   data, error = _json_body(request)
@@ -396,6 +594,7 @@ def password_reset_request(request: HttpRequest) -> JsonResponse:
 
 @csrf_exempt
 @require_POST
+@ratelimit_json("10/h")
 def password_reset_confirm(request: HttpRequest) -> JsonResponse:
   """Confirma el restablecimiento de contraseña con uid y token."""
   data, error = _json_body(request)

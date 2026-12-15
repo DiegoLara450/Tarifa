@@ -133,6 +133,27 @@ class AuthToken(models.Model):
         return f"Token de {self.user.get_username()}"
 
 
+class ContactMessage(models.Model):
+    """Mensaje del formulario público de contacto/soporte.
+
+    Se guarda siempre en la base para no perderlo si el correo saliente no
+    está configurado o falla. El aviso por correo es best-effort.
+    """
+
+    name = models.CharField(max_length=120, blank=True)
+    email = models.EmailField()
+    message = models.TextField()
+    page = models.CharField(max_length=200, blank=True)
+    handled = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.email} · {self.created_at:%Y-%m-%d %H:%M}"
+
+
 class CV(models.Model):
     profile = models.OneToOneField(
         Profile, on_delete=models.CASCADE, related_name="cv"

@@ -76,6 +76,8 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
      </a>
   <div class="header-actions">
    <a class="header-link" href="/">Calculadora</a>
+   <a class="header-link" href="/cuenta">Mi cuenta</a>
+   <a class="header-link" href="/contacto">Contacto</a>
    <button
    class="theme-toggle"
    id="theme-toggle"
@@ -146,6 +148,15 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     equipo, internet, espacio de trabajo y otros gastos mensuales.
    </li>
    <li>
+    <strong>Contacto:</strong> nombre, correo y mensaje que envías por el
+    formulario de soporte, para responderte y dar seguimiento.
+   </li>
+   <li>
+    <strong>Pagos:</strong> identificador y estado de la suscripción o del
+    pase diario, fechas de cobro y correo de la cuenta. Nunca recibimos ni
+    guardamos el número de tu tarjeta.
+   </li>
+   <li>
     <strong>Sesión:</strong> un token en el almacenamiento local de tu
     navegador para mantenerte dentro de tu cuenta.
    </li>
@@ -162,6 +173,24 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    </p>
   </section>
 
+  <section aria-labelledby="controller-title">
+   <h2 id="controller-title">Responsable del tratamiento</h2>
+   <p>
+   El responsable de tus datos es <strong>Tarifapp</strong>, un proyecto
+   independiente operado por su autor, con domicilio en Guadalajara,
+   Jalisco, México. Para cualquier asunto de privacidad, derechos ARCO o
+   eliminación de datos, usa el
+   <a href="/contacto">formulario de contacto</a>. Ese es el canal oficial
+   de atención; no tenemos oficinas de atención al público.
+   </p>
+   <p>
+   Tratamos tus datos conforme a la Ley Federal de Protección de Datos
+   Personales en Posesión de los Particulares (LFPDPPP) y su reglamento.
+   Al usar Tarifapp aceptas este aviso. Si no estás de acuerdo, no uses el
+   servicio ni crees una cuenta.
+   </p>
+  </section>
+
   <section aria-labelledby="use-title">
    <h2 id="use-title">Para qué los usamos</h2>
    <ul>
@@ -173,6 +202,10 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    <li>
     Mostrarte áreas de mejora y consejos para preparar tus
     aplicaciones.
+   </li>
+   <li>
+    Responder los mensajes que envías por el formulario de contacto y dar
+    seguimiento a incidencias de cuenta o pagos.
    </li>
    <li>
     Entender, de forma agregada, qué servicios se cotizan más, qué
@@ -262,12 +295,22 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <section aria-labelledby="storage-title">
    <h2 id="storage-title">Dónde vive tu información</h2>
    <p>
-   El perfil, los costos y el CV se guardan en el servidor del backend
-   de Tarifapp mientras mantengas tu cuenta o hasta que solicites su
-   eliminación. Las cotizaciones anónimas viven en una tabla separada,
-   sin relación con tu cuenta, y se conservan para analizar tendencias.
-   El token de sesión se guarda únicamente en tu navegador. Si borras
-   los datos del sitio, tendrás que iniciar sesión otra vez.
+   El perfil, los costos, el CV y los enlaces de pago se guardan en el
+   servidor del backend de Tarifapp mientras mantengas tu cuenta o hasta
+   que la elimines. Puedes borrarla tú mismo desde
+   <a href="/cuenta#cuenta">Mi cuenta → Eliminar mi cuenta</a>. Las
+   cotizaciones anónimas viven en una tabla separada, sin relación con tu
+   cuenta, y se conservan para analizar tendencias. El token de sesión se
+   guarda únicamente en tu navegador. Si borras los datos del sitio,
+   tendrás que iniciar sesión otra vez.
+   </p>
+   <p>
+   <strong>Plazos de conservación:</strong> los datos de tu cuenta se
+   conservan hasta que la elimines; los mensajes de contacto, hasta 24
+   meses después de cerrar el caso; los respaldos cifrados, hasta 30 días;
+   y las cotizaciones anónimas, de forma indefinida porque ya no permiten
+   identificar a una persona. Si la ley exige conservar algún documento
+   fiscal o de cobro, lo guardamos únicamente por el plazo legal aplicable.
    </p>
    <div class="legal-callout">
    <p>
@@ -282,6 +325,25 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <section aria-labelledby="share-title">
    <h2 id="share-title">Con quién se comparte</h2>
    <ul>
+   <li>
+    <strong>Hosting y base de datos:</strong> Render Services, Inc.
+    aloja el backend y la base de datos donde vive tu cuenta.
+   </li>
+   <li>
+    <strong>Sitio web:</strong> Netlify, Inc. sirve las páginas públicas
+    y puede registrar datos técnicos de la visita, como la dirección IP y
+    el navegador, para operar y proteger el sitio.
+   </li>
+   <li>
+    <strong>Pagos:</strong> Mercado Pago procesa el Pase diario y la
+    suscripción Pro. Recibe los datos necesarios para el cobro y aplica
+    su propio aviso de privacidad. Tarifapp no recibe datos de tarjeta.
+   </li>
+   <li>
+    <strong>Correo:</strong> si hay un proveedor de correo configurado,
+    recibe tu dirección para enviarte el restablecimiento de contraseña y
+    los avisos de soporte.
+   </li>
    <li>
     <strong>Portales de empleo:</strong> cuando abres un enlace a
     LinkedIn, Indeed, OCC o Computrabajo, sales de Tarifapp y aplican
@@ -305,6 +367,11 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     terceros.
    </li>
    </ul>
+   <p>
+   Algunos proveedores pueden almacenar o procesar datos fuera de México
+   (por ejemplo, en Estados Unidos). En esos casos exigimos medidas
+   contractuales y técnicas razonables para proteger tu información.
+   </p>
   </section>
 
   <section aria-labelledby="control-title">
@@ -318,10 +385,72 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    <li>Puedes reemplazar o eliminar tu CV con un clic.</li>
    <li>Puedes cerrar sesión para invalidar el token activo.</li>
    <li>
-    Para eliminar tu cuenta y los datos asociados, contacta a la
-    persona responsable de la instancia de Tarifapp que estás usando.
+    Puedes eliminar tu cuenta y los datos asociados tú mismo desde
+    <a href="/cuenta#cuenta">Mi cuenta → Eliminar mi cuenta</a>. También
+    puedes pedirlo por el <a href="/contacto">formulario de contacto</a>.
    </li>
    </ul>
+   <p>
+   <strong>Cookies y almacenamiento local:</strong> no usamos cookies
+   publicitarias ni rastreadores de terceros. Guardamos en tu navegador el
+   tema claro u oscuro, el token de sesión, el plan activo y el contador de
+   PDF gratuitos. Puedes borrarlos desde la configuración de tu navegador;
+   al hacerlo se cierra la sesión y se reinicia el contador local.
+   </p>
+  </section>
+
+  <section aria-labelledby="arco-title">
+   <h2 id="arco-title">Derechos ARCO y eliminación</h2>
+   <p>
+   Tienes derecho a <strong>acceder</strong> a tus datos, a
+   <strong>rectificarlos</strong> si son inexactos, a
+   <strong>cancelarlos</strong> cuando ya no sean necesarios y a
+   <strong>oponerte</strong> a un uso específico. También puedes revocar tu
+   consentimiento para la investigación y pedir la eliminación de tu
+   cuenta.
+   </p>
+   <ul>
+   <li>
+    Envía tu solicitud por el <a href="/contacto">formulario de contacto</a>
+    con el correo de tu cuenta y el derecho que quieres ejercer.
+   </li>
+   <li>
+    Podemos pedirte una verificación razonable de identidad antes de
+    actuar, para no entregar tus datos a otra persona.
+   </li>
+   <li>
+    Respondemos en un plazo máximo de 20 días hábiles para las solicitudes
+    ARCO, conforme a la LFPDPPP. Si la solicitud es procedente, la hacemos
+    efectiva en los 15 días hábiles siguientes.
+   </li>
+   <li>
+    Si no estás conforme con nuestra respuesta, puedes acudir al Instituto
+    Nacional de Transparencia, Acceso a la Información y Protección de
+    Datos Personales (INAI).
+   </li>
+   </ul>
+  </section>
+
+  <section aria-labelledby="security-title">
+   <h2 id="security-title">Seguridad</h2>
+   <p>
+   Aplicamos medidas razonables: contraseñas con hash, tokens de sesión
+   revocables, conexiones HTTPS, límites de intentos en el inicio de
+   sesión y acceso restringido a la base de datos. Ningún sistema es
+   perfecto; si detectas un problema, repórtalo por el
+   <a href="/contacto">formulario de contacto</a> sin publicar datos
+   personales.
+   </p>
+  </section>
+
+  <section aria-labelledby="age-title">
+   <h2 id="age-title">Menores de edad</h2>
+   <p>
+   Tarifapp está pensado para personas mayores de 18 años. Si eres menor,
+   necesitas la autorización de tu madre, padre o tutor para crear una
+   cuenta y compartir tu CV. Si detectamos una cuenta de una persona menor
+   sin autorización, podemos eliminarla.
+   </p>
   </section>
 
   <section aria-labelledby="limits-title">
@@ -337,6 +466,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <nav class="legal-footer-links" aria-label="Enlaces relacionados">
    <a href="/">Volver a la calculadora</a>
    <a href="/cuenta">Ir a mi cuenta</a>
+   <a href="/contacto">Contacto y derechos ARCO</a>
   </nav>
   </article>
 
@@ -344,6 +474,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   <span>Tarifapp</span>
   <span>Hecho para la comunidad creativa · GDL</span>
   <a href="/cuenta">Mi cuenta</a>
+  <a href="/contacto">Contacto</a>
   <a href="/">Calculadora</a>
   </footer>
  </main>

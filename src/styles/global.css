@@ -3961,3 +3961,140 @@ input:focus,
   flex-direction: column;
   gap: 0.35rem;
 }
+
+/* ---------- Contacto y zona de riesgo ---------- */
+
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.danger-btn {
+  color: #d70015;
+  background: rgba(255, 59, 48, 0.12);
+}
+
+.danger-btn:hover {
+  color: #b00013;
+  background: rgba(255, 59, 48, 0.18);
+}
+
+:root[data-theme="dark"] .danger-btn {
+  color: #ff6961;
+}
+
+:root[data-theme="dark"] .danger-btn:hover {
+  color: #ff8a84;
+}
+
+.account-danger {
+  border-color: rgba(255, 59, 48, 0.3);
+}
+
+.account-danger .account-panel-head {
+  margin-bottom: 1rem;
+}
+
+.account-danger .account-panel-head p {
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.account-danger .account-form {
+  margin-top: 1.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+
+.legal-card a,
+.account-note a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---------- Bandeja de soporte ---------- */
+
+.inbox-list {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.inbox-item {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--fill);
+}
+
+.inbox-item.is-handled {
+  opacity: 0.72;
+}
+
+.inbox-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.inbox-head strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.inbox-email {
+  display: inline-block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.inbox-badge {
+  flex: none;
+  padding: 0.25rem 0.65rem;
+  border-radius: 980px;
+  background: var(--tag-bg);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.inbox-item:not(.is-handled) .inbox-badge {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.inbox-meta {
+  margin-top: 0.55rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.inbox-message {
+  margin-top: 0.65rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.inbox-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.inbox-actions .ghost-btn {
+  flex: 0 1 auto;
+  min-height: 2.4rem;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.8rem;
+  text-decoration: none;
+}

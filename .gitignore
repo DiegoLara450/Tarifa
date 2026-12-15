@@ -27,3 +27,7 @@ venv/
 backend/.venv/
 backend/db.sqlite3
 backend/media/
+
+# respaldos locales de base de datos
+backups/
+*.json.gz

@@ -294,11 +294,53 @@ propio:
 6. Cuando configures correo, usa `DEFAULT_FROM_EMAIL=Tarifapp
   <noreply@tudominio>` y agrega los registros SPF/DKIM/DMARC del proveedor.
 
+### Soporte y bandeja de contacto
+
+El formulario público está en `/contacto` y guarda cada mensaje en la tabla
+`accounts_contactmessage` (nombre, correo, mensaje, página y fecha). También
+tiene un campo trampa para bots y límite de 5 envíos por hora por IP.
+
+Para leer y marcar los mensajes:
+
+1. Define `INSIGHTS_TOKEN` en Render con una cadena larga y aleatoria.
+2. Abre `/soporte`, pega el token y podrás responder por correo o marcar cada
+   mensaje como atendido. La página tiene `noindex` y no está enlazada en el
+   sitio.
+3. Si configuras SMTP, agrega `CONTACT_EMAIL=tu-correo@dominio` para recibir
+   también un aviso por correo con `Reply-To` del remitente.
+
+Los mensajes se conservan hasta 24 meses después de cerrar el caso, según el
+aviso de privacidad.
+
+### Respaldos
+
+No hay `pg_dump` instalado en este equipo; el respaldo usa `dumpdata` y detecta
+tablas que todavía no existen para poder correr antes de una migración:
+
+```sh
+./scripts/backup_db.sh
+DATABASE_URL='postgresql://...' BACKUP_LABEL=prod ./scripts/backup_db.sh
+```
+
+Los archivos quedan en `backups/` (ignorado por git, permisos `600`). Para
+restaurar, descomprime el JSON y ejecuta `manage.py loaddata`; hazlo primero en
+una base vacía y revisa el contenido, porque sobrescribe filas con el mismo
+`pk`.
+
 ### Antes de abrir al público
 
 - Migrar la base gratuita `invistudio-db` antes del **27 de diciembre de 2026**
   (ver aviso arriba) o agregar método de pago en Render.
-- Configurar un proveedor SMTP para activar la recuperación de contraseña.
+- Configurar un proveedor SMTP para activar la recuperación de contraseña y
+  los avisos de contacto. Sin SMTP, el formulario guarda los mensajes y la
+  bandeja `/soporte` sigue funcionando.
+- Confirmar `RATELIMIT_ENABLE=true` y `SECURE_SSL_REDIRECT=true` en Render
+  (el código ya los activa por defecto en producción, pero las variables
+  existentes pueden desactivarlos).
+- Definir `INSIGHTS_TOKEN` para la bandeja de soporte.
+- Pedir una revisión final de los textos legales a una persona abogada antes
+  de operar a escala; el aviso y los términos cubren el MVP, pero no sustituyen
+  una revisión profesional.
 - Configurar `MERCADO_PAGO_WEBHOOK_SECRET` con la clave del panel de Mercado
   Pago. Sin ella el webhook no valida HMAC, aunque siempre reconfirma el pago
   contra la API de Mercado Pago antes de activar un plan.
