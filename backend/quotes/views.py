@@ -20,11 +20,6 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
-from rest_framework.authentication import TokenAuthentication
-from rest_framework.decorators import api_view, authentication_classes, permission_classes
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.request import Request
-
 from accounts.models import AuthToken, Profile
 from .insights import record_quote
 from .models import PaymentLink, SavedQuote, SharedQuote
@@ -569,18 +564,21 @@ def mercadopago_webhook(request: HttpRequest) -> JsonResponse:
   return JsonResponse({"ok": True})
 
 
-@api_view(["POST"])
-@authentication_classes([TokenAuthentication])
-@permission_classes([IsAuthenticated])
-def create_premium_subscription(request: Request) -> JsonResponse:
+@csrf_exempt
+@require_POST
+def create_premium_subscription(request: HttpRequest) -> JsonResponse:
   """Crea suscripción Pro ($69 MXN/mes) en Mercado Pago."""
+  user = _bearer_user(request)
+  if not user:
+    return JsonResponse({"error": "Token requerido"}, status=401)
+
   mp_token = getattr(settings, "MP_ACCESS_TOKEN", "")
   if not mp_token:
     return JsonResponse({"error": "Mercado Pago no está configurado en el servidor."}, status=503)
 
-  profile = getattr(request.user, "profile", None)
+  profile = getattr(user, "profile", None)
   if profile is None:
-    profile = Profile.objects.create(user=request.user, display_name=request.user.first_name or request.user.username)
+    profile = Profile.objects.create(user=user, display_name=user.first_name or user.username)
 
   public_base = (getattr(settings, "PUBLIC_SITE_URL", "") or "").rstrip("/")
   back_url = (
@@ -597,8 +595,8 @@ def create_premium_subscription(request: Request) -> JsonResponse:
       "currency_id": "MXN",
     },
     "back_url": back_url,
-    "payer_email": request.user.email,
-    "external_reference": f"plan:pro:user:{request.user.id}",
+    "payer_email": user.email,
+    "external_reference": f"plan:pro:user:{user.id}",
     "status": "pending",
   }
   notification_url = getattr(settings, "MP_WEBHOOK_URL", "")
@@ -629,18 +627,21 @@ def create_premium_subscription(request: Request) -> JsonResponse:
   return JsonResponse({"ok": True, "preapprovalId": preapproval_id, "initPoint": init_point, "plan": "pro"})
 
 
-@api_view(["POST"])
-@authentication_classes([TokenAuthentication])
-@permission_classes([IsAuthenticated])
-def create_plan_pass_checkout(request: Request) -> JsonResponse:
+@csrf_exempt
+@require_POST
+def create_plan_pass_checkout(request: HttpRequest) -> JsonResponse:
   """Crea un pago único ($25 MXN) para activar el Pase diario por 24 horas."""
+  user = _bearer_user(request)
+  if not user:
+    return JsonResponse({"error": "Token requerido"}, status=401)
+
   mp_token = getattr(settings, "MP_ACCESS_TOKEN", "")
   if not mp_token:
     return JsonResponse({"error": "Mercado Pago no está configurado en el servidor."}, status=503)
 
-  profile = getattr(request.user, "profile", None)
+  profile = getattr(user, "profile", None)
   if profile is None:
-    profile = Profile.objects.create(user=request.user, display_name=request.user.first_name or request.user.username)
+    profile = Profile.objects.create(user=user, display_name=user.first_name or user.username)
 
   amount = int(getattr(settings, "PLAN_PASS_PRICE_MXN", 25))
   public_base = (getattr(settings, "PUBLIC_SITE_URL", "") or "").rstrip("/")
@@ -655,8 +656,8 @@ def create_plan_pass_checkout(request: Request) -> JsonResponse:
         "unit_price": amount,
       }
     ],
-    "external_reference": f"plan:pass:user:{request.user.id}:{token}",
-    "metadata": {"plan": "pass", "user_id": request.user.id, "token": token},
+    "external_reference": f"plan:pass:user:{user.id}:{token}",
+    "metadata": {"plan": "pass", "user_id": user.id, "token": token},
   }
   if back_url:
     pref["back_urls"] = {"success": back_url, "pending": back_url, "failure": back_url}

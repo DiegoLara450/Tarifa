@@ -9,6 +9,7 @@ from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
+from accounts.auth import issue_token
 from accounts.models import Profile
 from accounts.serializers import _plan_active
 
@@ -573,3 +574,84 @@ class ProSubscriptionWebhookTests(TestCase):
             )
         self.profile.refresh_from_db()
         self.assertEqual(self.profile.plan_active_until, current_until)
+
+
+@override_settings(
+    ALLOWED_HOSTS=["testserver"],
+    MP_ACCESS_TOKEN="test-token",
+    MP_WEBHOOK_URL="https://tarifapp-api-kqfd.onrender.com/api/webhooks/mercadopago",
+    PUBLIC_SITE_URL="https://tretch.netlify.app",
+)
+class PaymentCheckoutAuthTests(TestCase):
+    def setUp(self) -> None:
+        self.user = User.objects.create_user(
+            username="pagos",
+            email="pagos@example.com",
+            password="secreto123",
+        )
+        self.profile = Profile.objects.create(user=self.user, display_name="Pagos")
+        self.token = issue_token(self.user)
+        self.auth = f"Bearer {self.token}"
+
+    def _fake_post(self, payload):
+        response = Mock(ok=True)
+        response.json.return_value = payload
+        return response
+
+    def test_premium_checkout_uses_custom_bearer_token(self) -> None:
+        fake = self._fake_post(
+            {"id": "pre-999", "init_point": "https://mp.example/checkout"}
+        )
+        with patch("quotes.views.requests.post", return_value=fake) as post:
+            response = self.client.post(
+                "/api/premium/subscription",
+                data="{}",
+                content_type="application/json",
+                HTTP_AUTHORIZATION=self.auth,
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["initPoint"], "https://mp.example/checkout")
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.mp_preapproval_id, "pre-999")
+        sent = post.call_args.kwargs["json"]
+        self.assertEqual(
+            sent["external_reference"], f"plan:pro:user:{self.user.id}"
+        )
+        self.assertEqual(
+            sent["notification_url"],
+            "https://tarifapp-api-kqfd.onrender.com/api/webhooks/mercadopago",
+        )
+        self.assertEqual(
+            sent["back_url"], "https://tretch.netlify.app/cuenta?plan=pro&pago=mp"
+        )
+
+    def test_pass_checkout_uses_custom_bearer_token(self) -> None:
+        fake = self._fake_post(
+            {"id": "pref-999", "init_point": "https://mp.example/pass"}
+        )
+        with patch("quotes.views.requests.post", return_value=fake) as post:
+            response = self.client.post(
+                "/api/plan/pass/checkout",
+                data="{}",
+                content_type="application/json",
+                HTTP_AUTHORIZATION=self.auth,
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["amountMxn"], 25)
+        sent = post.call_args.kwargs["json"]
+        self.assertTrue(
+            sent["external_reference"].startswith(
+                f"plan:pass:user:{self.user.id}:"
+            )
+        )
+        self.assertEqual(
+            sent["notification_url"],
+            "https://tarifapp-api-kqfd.onrender.com/api/webhooks/mercadopago",
+        )
+
+    def test_payment_checkout_requires_token(self) -> None:
+        for path in ("/api/premium/subscription", "/api/plan/pass/checkout"):
+            response = self.client.post(
+                path, data="{}", content_type="application/json"
+            )
+            self.assertEqual(response.status_code, 401)
