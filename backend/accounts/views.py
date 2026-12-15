@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+import requests
+
 from django.conf import settings
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
@@ -191,6 +193,70 @@ def logout(request: HttpRequest) -> JsonResponse:
   return JsonResponse({"ok": True})
 
 
+def _cancel_mp_preapproval(preapproval_id: str) -> str | None:
+  """Cancela una suscripción Pro antes de borrar la cuenta.
+
+  Devuelve un mensaje de error si no se pudo confirmar la cancelación; en ese
+  caso no borramos nada para evitar que Mercado Pago siga cobrando a una
+  cuenta que ya no existe.
+  """
+  token = getattr(settings, "MP_ACCESS_TOKEN", "")
+  if not token:
+    return (
+      "No podemos cancelar tu suscripción porque Mercado Pago no está "
+      "configurado. Escríbenos por /contacto."
+    )
+
+  headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+  try:
+    check = requests.get(
+      f"https://api.mercadopago.com/preapproval/{preapproval_id}",
+      headers=headers,
+      timeout=15,
+    )
+  except requests.RequestException:
+    logger.warning("No se pudo consultar la preaprobación de Mercado Pago.", exc_info=True)
+    return (
+      "No pudimos confirmar el estado de tu suscripción con Mercado Pago. "
+      "Inténtalo de nuevo en unos minutos."
+    )
+
+  if check.status_code == 404:
+    return None
+  if not check.ok:
+    logger.warning("MP preapproval lookup failed: %s", check.status_code)
+    return (
+      "Mercado Pago no respondió al cancelar tu suscripción. Inténtalo más "
+      "tarde o escríbenos por /contacto."
+    )
+
+  status = str((check.json() or {}).get("status") or "")
+  if status in {"cancelled", "paused", "finished"}:
+    return None
+
+  try:
+    response = requests.put(
+      f"https://api.mercadopago.com/preapproval/{preapproval_id}",
+      json={"status": "cancelled"},
+      headers=headers,
+      timeout=15,
+    )
+  except requests.RequestException:
+    logger.warning("No se pudo cancelar la preaprobación de Mercado Pago.", exc_info=True)
+    return (
+      "No pudimos cancelar tu suscripción con Mercado Pago. Inténtalo de "
+      "nuevo en unos minutos."
+    )
+
+  if not response.ok:
+    logger.warning("MP preapproval cancel failed: %s", response.status_code)
+    return (
+      "Mercado Pago rechazó la cancelación de tu suscripción. Escríbenos por "
+      "/contacto para resolverlo antes de borrar la cuenta."
+    )
+  return None
+
+
 @csrf_exempt
 @require_POST
 @ratelimit_json("5/h")
@@ -213,6 +279,11 @@ def delete_account(request: HttpRequest) -> JsonResponse:
     return JsonResponse({"error": "La contraseña no es correcta."}, status=403)
 
   profile = getattr(user, "profile", None)
+  if profile is not None and profile.mp_preapproval_id:
+    cancel_error = _cancel_mp_preapproval(profile.mp_preapproval_id)
+    if cancel_error:
+      return JsonResponse({"error": cancel_error}, status=502)
+
   cv_record = getattr(profile, "cv", None) if profile else None
   if cv_record is not None and cv_record.file:
     try:

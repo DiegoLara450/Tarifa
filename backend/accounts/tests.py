@@ -5,6 +5,7 @@ import shutil
 import tempfile
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core import mail
@@ -13,7 +14,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from accounts.models import CV, ContactMessage, OperatingCost
+from accounts.models import CV, ContactMessage, OperatingCost, Profile
 
 
 class AccountApiTests(TestCase):
@@ -489,6 +490,60 @@ class AccountApiTests(TestCase):
     self.assertEqual(CV.objects.count(), 0)
     self.assertEqual(OperatingCost.objects.count(), 0)
     self.assertEqual(ContactMessage.objects.count(), 0)
+
+  @override_settings(MP_ACCESS_TOKEN="mp-token")
+  def test_delete_account_cancels_mp_preapproval(self) -> None:
+    token = self.register(email="pro@tarifa.mx")["token"]
+    user = User.objects.get(email="pro@tarifa.mx")
+    profile, _ = Profile.objects.get_or_create(user=user)
+    profile.mp_preapproval_id = "pre-123"
+    profile.save(update_fields=["mp_preapproval_id"])
+
+    with patch("accounts.views.requests.get") as get, patch(
+      "accounts.views.requests.put"
+    ) as put:
+      get.return_value.status_code = 200
+      get.return_value.ok = True
+      get.return_value.json.return_value = {"status": "authorized"}
+      put.return_value.ok = True
+
+      response = self.post_json(
+        "/api/auth/account/delete",
+        {"password": "secreto123", "confirm": "ELIMINAR"},
+        token,
+      )
+
+    self.assertEqual(response.status_code, 200, response.content)
+    put.assert_called_once()
+    self.assertEqual(put.call_args.kwargs["json"], {"status": "cancelled"})
+    self.assertFalse(User.objects.filter(email="pro@tarifa.mx").exists())
+
+  @override_settings(MP_ACCESS_TOKEN="mp-token")
+  def test_delete_account_aborts_if_mp_cancel_fails(self) -> None:
+    token = self.register(email="pro-falla@tarifa.mx")["token"]
+    user = User.objects.get(email="pro-falla@tarifa.mx")
+    profile, _ = Profile.objects.get_or_create(user=user)
+    profile.mp_preapproval_id = "pre-456"
+    profile.save(update_fields=["mp_preapproval_id"])
+
+    with patch("accounts.views.requests.get") as get, patch(
+      "accounts.views.requests.put"
+    ) as put:
+      get.return_value.status_code = 200
+      get.return_value.ok = True
+      get.return_value.json.return_value = {"status": "authorized"}
+      put.return_value.ok = False
+      put.return_value.status_code = 500
+
+      response = self.post_json(
+        "/api/auth/account/delete",
+        {"password": "secreto123", "confirm": "ELIMINAR"},
+        token,
+      )
+
+    self.assertEqual(response.status_code, 502)
+    self.assertTrue(User.objects.filter(email="pro-falla@tarifa.mx").exists())
+    self.assertTrue(Profile.objects.filter(user__email="pro-falla@tarifa.mx").exists())
 
   def test_purge_contact_messages_respects_cutoff(self) -> None:
     old = ContactMessage.objects.create(
