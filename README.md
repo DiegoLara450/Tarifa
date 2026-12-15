@@ -242,8 +242,26 @@ Postgres. El build de Render ejecuta `python manage.py migrate` en cada deploy.
 > fecha hay que migrar a un Postgres permanente (por ejemplo Neon o Supabase
 > gratuitos, o un plan pagado de Render): crea la base, define `DATABASE_URL`
 > con su cadena de conexión externa (con `sslmode=require`), corre las
-> migraciones y mueve los datos con `pg_dump`/`pg_restore`. No se necesita
-> cambiar código.
+> migraciones y mueve los datos. Como este equipo no tiene `pg_dump`, se puede
+> usar el respaldo lógico:
+>
+> ```sh
+> # 1. Respaldo de la base actual
+> DATABASE_URL='postgresql://...' BACKUP_LABEL=prod ./scripts/backup_db.sh
+>
+> # 2. Preparar la base nueva (vacía)
+> DATABASE_URL='postgresql://...nueva...' backend/.venv/bin/python \
+>   backend/manage.py migrate
+>
+> # 3. Restaurar el respaldo
+> gunzip -c backups/tarifapp-prod-*.json.gz > /tmp/tarifapp.json
+> DATABASE_URL='postgresql://...nueva...' backend/.venv/bin/python \
+>   backend/manage.py loaddata /tmp/tarifapp.json
+> ```
+>
+> Después cambia `DATABASE_URL` en Render y redespliega. Verifica `/api/health`,
+> el inicio de sesión y una cotización antes de borrar la base anterior. No se
+> necesita cambiar código.
 
 Para conectar otra base manualmente, define `DATABASE_URL` en **Environment** del
 servicio (por ejemplo la cadena interna
