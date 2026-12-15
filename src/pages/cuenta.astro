@@ -862,6 +862,7 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   type Recommendations,
   } from "../lib/account";
   import { API_URL } from "../lib/api";
+  import { setLocalPlan } from "../lib/plan";
 
   const authView = document.querySelector<HTMLElement>("#auth-view")!;
   const appView = document.querySelector<HTMLElement>("#app-view")!;
@@ -1159,22 +1160,23 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    proBtn.disabled = proActive;
    proBtn.textContent = proActive ? "Pro activo" : "Activar Pro $69/mes";
   }
+  // Este estado manda en la calculadora y en la exportación de PDF.
+  const localPlan =
+    active && plan === "pro"
+      ? "pro"
+      : active && plan === "pass"
+        ? "pass"
+        : "free";
+  setLocalPlan(localPlan, active ? profile?.planActiveUntil : null);
   try {
     const raw = localStorage.getItem("tarifa-user");
     if (raw) {
       const u = JSON.parse(raw);
       if (u?.profile) {
-         u.profile.plan = plan; u.profile.planActive = active;
-         u.profile.planActiveUntil = profile?.planActiveUntil ?? null;
-         localStorage.setItem("tarifa-user", JSON.stringify(u));
-         if (active && (plan === "pass" || plan === "pro")) {
-           localStorage.setItem("tarifapp-plan", plan);
-           if (profile?.planActiveUntil) localStorage.setItem("tarifapp-plan-until", profile.planActiveUntil);
-           else localStorage.removeItem("tarifapp-plan-until");
-         } else {
-           localStorage.removeItem("tarifapp-plan");
-           localStorage.removeItem("tarifapp-plan-until");
-         }
+        u.profile.plan = plan;
+        u.profile.planActive = active;
+        u.profile.planActiveUntil = profile?.planActiveUntil ?? null;
+        localStorage.setItem("tarifa-user", JSON.stringify(u));
       }
     }
   } catch {}
@@ -1308,6 +1310,10 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
   }
 
   function showAuth(): void {
+  setLocalPlan("free");
+  try {
+    localStorage.removeItem("tarifa-user");
+  } catch {}
   authView.hidden = false;
   appView.hidden = true;
   activateAuthTab(authTabs[0]);

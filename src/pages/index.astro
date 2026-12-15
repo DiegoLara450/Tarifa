@@ -401,13 +401,15 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
 
    void (async () => {
     try {
-     const { getLocalPlan } = await import("../lib/plan");
-     const plan = getLocalPlan();
+     const plan = await resolveCurrentPlan();
      if (plan === "free") return;
      for (const button of planButtons) {
-      if (button.dataset.plan === plan) {
+      const kind = button.dataset.plan;
+      const covered = plan === "pro" ? kind === "pro" || kind === "pass" : kind === plan;
+      if (covered) {
        button.disabled = true;
-       button.textContent = "Plan activo";
+       button.textContent =
+        plan === "pro" && kind === "pass" ? "Incluido en Pro" : "Plan activo";
       }
      }
     } catch {}
@@ -1114,22 +1116,40 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    doc.text("PDF con marca de agua (plan gratis). Activa un plan desde tu cuenta para quitarla y agregar tu logo.", pageWidth / 2, pageHeight - 7, { align: "center" });
   }
 
+  async function resolveCurrentPlan(): Promise<"free" | "pass" | "pro"> {
+   const { getLocalPlan, setLocalPlan } = await import("../lib/plan");
+   const local = getLocalPlan();
+   try {
+    const { getSession, getToken } = await import("../lib/account");
+    if (!getToken()) {
+     setLocalPlan("free");
+     return "free";
+    }
+    const session = await getSession();
+    const profile = session.authenticated ? session.user?.profile : null;
+    if (!profile) {
+     setLocalPlan("free");
+     return "free";
+    }
+    const active = Boolean(profile.planActive);
+    const plan =
+     active && profile.plan === "pro"
+      ? "pro"
+      : active && profile.plan === "pass"
+       ? "pass"
+       : "free";
+    setLocalPlan(plan, plan === "free" ? null : profile.planActiveUntil);
+    return plan;
+   } catch {
+    return local;
+   }
+  }
+
   async function downloadPdf() {
    if (!latest) return;
 
-   const { getLocalPlan, recordFreeExport, getFreeExportsUsed, FREE_PDF_EXPORTS, isPaidPlan } = await import("../lib/plan");
-   let plan = getLocalPlan();
-   try {
-    const rawUser = localStorage.getItem("tarifa-user");
-    if (rawUser) {
-     const u = JSON.parse(rawUser);
-     const p = u?.profile?.plan;
-     const active = u?.profile?.planActive;
-     const until = u?.profile?.planActiveUntil;
-     const notExpired = !until || new Date(until).getTime() > Date.now();
-     if (active && notExpired && (p === "pass" || p === "pro")) plan = p;
-    }
-   } catch {}
+   const { recordFreeExport, getFreeExportsUsed, FREE_PDF_EXPORTS, isPaidPlan } = await import("../lib/plan");
+   const plan = await resolveCurrentPlan();
    const paid = isPaidPlan(plan);
    const usedBefore = getFreeExportsUsed();
    const shouldWatermark = !paid && usedBefore >= FREE_PDF_EXPORTS;
