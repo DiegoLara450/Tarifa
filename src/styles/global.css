@@ -2109,6 +2109,37 @@ input:focus,
   }
 }
 
+@media (max-width: 375px) {
+  .brand-wordmark {
+    width: 90px;
+    height: auto;
+  }
+
+  .brand-icon {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+
+  .header-link {
+    padding: 0 0.45rem;
+    font-size: 0.7rem;
+    min-height: 2rem;
+  }
+
+  .theme-toggle {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+
+  .site-header-inner {
+    padding: 0 clamp(0.7rem, 3vw, 1rem);
+  }
+}
+
+body {
+  overflow-x: hidden;
+}
+
 .result-error {
   margin-top: 1rem;
   padding: 0.9rem 1rem;
