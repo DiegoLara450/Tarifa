@@ -227,41 +227,42 @@ compra rotos.
 #### Base de datos en producción
 
 El backend usa Postgres cuando existe `DATABASE_URL`; si no existe, cae a SQLite
-local para desarrollo. El servicio de Tarifapp (`tarifapp-api-kqfd`) está
-conectado a una base lógica propia llamada `tarifa` dentro de la única instancia
-Postgres gratuita de la cuenta (`invistudio-db`, región Oregon), usando la URL
-interna de Render y `DATABASE_SSL_REQUIRE=true`. Así las tablas de Tarifapp no se
-mezclan con las de otros proyectos y los datos sobreviven a redeploys y
-reinicios.
+local para desarrollo. Desde el 16 de diciembre de 2026 el servicio de Tarifapp
+(`tarifapp-api-kqfd`) usa un proyecto de **Supabase** (Postgres en
+`us-east-2`) a través de su connection pooler, con
+`DATABASE_SSL_REQUIRE=true`. La base anterior `invistudio-db` de Render se
+conserva como respaldo hasta que expire el **27 de diciembre de 2026**, pero la
+app ya no la usa.
 
 `GET /api/health` devuelve `"database": "postgresql"` cuando está usando
 Postgres. El build de Render ejecuta `python manage.py migrate` en cada deploy.
 
-> **Aviso:** la instancia gratuita `invistudio-db` expira el **27 de diciembre de
-> 2026** y Render solo permite una Postgres gratuita por cuenta. Antes de esa
-> fecha hay que migrar a un Postgres permanente (por ejemplo Neon o Supabase
-> gratuitos, o un plan pagado de Render): crea la base, define `DATABASE_URL`
-> con su cadena de conexión externa (con `sslmode=require`), corre las
-> migraciones y mueve los datos. Como este equipo no tiene `pg_dump`, se puede
-> usar el respaldo lógico:
->
-> ```sh
-> # 1. Respaldo de la base actual
-> DATABASE_URL='postgresql://...' BACKUP_LABEL=prod ./scripts/backup_db.sh
->
-> # 2. Preparar la base nueva (vacía)
-> DATABASE_URL='postgresql://...nueva...' backend/.venv/bin/python \
->   backend/manage.py migrate
->
-> # 3. Restaurar el respaldo
-> gunzip -c backups/tarifapp-prod-*.json.gz > /tmp/tarifapp.json
-> DATABASE_URL='postgresql://...nueva...' backend/.venv/bin/python \
->   backend/manage.py loaddata /tmp/tarifapp.json
-> ```
->
-> Después cambia `DATABASE_URL` en Render y redespliega. Verifica `/api/health`,
-> el inicio de sesión y una cotización antes de borrar la base anterior. No se
-> necesita cambiar código.
+> **Nota Supabase:** el plan gratuito puede pausar el proyecto tras una semana
+> sin uso. Si el tráfico es bajo, reactívalo desde el panel o pasa a un plan
+> pagado. La contraseña de la base se cambia en Supabase →
+> **Settings → Database**; si la rotas, actualiza `DATABASE_URL` en Render y en
+> `backend/.env` (este último no se versiona).
+
+Si algún día hay que mover la base a otro Postgres, este equipo no tiene
+`pg_dump`, así que se puede usar el respaldo lógico:
+
+```sh
+# 1. Respaldo de la base actual
+DATABASE_URL='postgresql://...' BACKUP_LABEL=prod ./scripts/backup_db.sh
+
+# 2. Preparar la base nueva (vacía)
+DATABASE_URL='postgresql://...nueva...' backend/.venv/bin/python \
+  backend/manage.py migrate
+
+# 3. Restaurar el respaldo
+gunzip -c backups/tarifapp-prod-*.json.gz > /tmp/tarifapp.json
+DATABASE_URL='postgresql://...nueva...' backend/.venv/bin/python \
+  backend/manage.py loaddata /tmp/tarifapp.json
+```
+
+Después cambia `DATABASE_URL` en Render y redespliega. Verifica `/api/health`,
+el inicio de sesión y una cotización antes de borrar la base anterior. No se
+necesita cambiar código.
 
 Para conectar otra base manualmente, define `DATABASE_URL` en **Environment** del
 servicio (por ejemplo la cadena interna
