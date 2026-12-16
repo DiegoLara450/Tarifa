@@ -2107,6 +2107,11 @@ input:focus,
     width: 2rem;
     height: 2rem;
   }
+
+  /* Ocultar enlace Planes en móvil para que quepa la barra */
+  .site-header a[href="#planes"] {
+    display: none;
+  }
 }
 
 @media (max-width: 375px) {
@@ -2133,6 +2138,11 @@ input:focus,
 
   .site-header-inner {
     padding: 0 clamp(0.7rem, 3vw, 1rem);
+  }
+
+  /* Ocultar enlace Planes en pantallas muy pequeñas */
+  .site-header a[href="#planes"] {
+    display: none;
   }
 }
 
