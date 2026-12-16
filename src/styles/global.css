@@ -2064,6 +2064,49 @@ input:focus,
   .result-actions {
     grid-template-columns: 1fr 1fr;
   }
+
+  /* Barra de navegación: que quepa todo en pantallas pequeñas */
+  .site-header-inner {
+    gap: 0.6rem;
+    padding: 0 clamp(0.9rem, 4vw, 1.5rem);
+  }
+
+  .brand-wordmark {
+    width: 110px;
+    height: auto;
+  }
+
+  .brand-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .brand-mark {
+    gap: 0.4rem;
+  }
+
+  .header-actions {
+    gap: 0.35rem;
+  }
+
+  .header-meta {
+    gap: 0.25rem;
+  }
+
+  .header-meta .tag:first-child {
+    display: none;
+  }
+
+  .header-link {
+    padding: 0 0.6rem;
+    font-size: 0.75rem;
+    min-height: 2.1rem;
+  }
+
+  .theme-toggle {
+    width: 2rem;
+    height: 2rem;
+  }
 }
 
 .result-error {
