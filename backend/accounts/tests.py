@@ -16,6 +16,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from accounts.models import CV, ContactMessage, OperatingCost, Profile
+from tarifa.email_backend import ResendEmailBackend
 
 
 class AccountApiTests(TestCase):
@@ -664,3 +665,61 @@ class AccountApiTests(TestCase):
     self.assertEqual(len(mail.outbox), 1)
     self.assertIn("https://tarifa.test/cuenta#/reset/", mail.outbox[0].body)
     self.assertIn("24 horas", mail.outbox[0].body)
+
+  @override_settings(
+    RESEND_API_KEY="re_test_key",
+    RESEND_API_URL="https://api.resend.com/emails",
+    EMAIL_TIMEOUT=10,
+    DEFAULT_FROM_EMAIL="Tarifapp <onboarding@resend.dev>",
+  )
+  def test_resend_backend_posts_email_payload(self) -> None:
+    message = mail.EmailMessage(
+      subject="Restablece tu contraseña",
+      body="Enlace de prueba",
+      from_email="Tarifapp <onboarding@resend.dev>",
+      to=["ana@example.com"],
+      reply_to=["soporte@example.com"],
+    )
+    with patch("tarifa.email_backend.requests.post") as post:
+      post.return_value.status_code = 200
+      sent = ResendEmailBackend().send_messages([message])
+
+    self.assertEqual(sent, 1)
+    post.assert_called_once()
+    args, kwargs = post.call_args
+    self.assertEqual(args[0], "https://api.resend.com/emails")
+    self.assertEqual(kwargs["headers"]["Authorization"], "Bearer re_test_key")
+    self.assertEqual(kwargs["json"]["to"], ["ana@example.com"])
+    self.assertEqual(kwargs["json"]["reply_to"], ["soporte@example.com"])
+    self.assertEqual(kwargs["json"]["subject"], "Restablece tu contraseña")
+
+  @override_settings(RESEND_API_KEY="re_test_key")
+  def test_resend_backend_reports_api_rejection(self) -> None:
+    message = mail.EmailMessage(
+      subject="Hola",
+      body="Prueba",
+      from_email="Tarifapp <onboarding@resend.dev>",
+      to=["ana@example.com"],
+    )
+    with patch("tarifa.email_backend.requests.post") as post:
+      post.return_value.status_code = 403
+      post.return_value.json.return_value = {"message": "Domain not verified"}
+      with self.assertRaises(RuntimeError):
+        ResendEmailBackend().send_messages([message])
+      self.assertEqual(
+        ResendEmailBackend(fail_silently=True).send_messages([message]), 0
+      )
+
+  @override_settings(RESEND_API_KEY="")
+  def test_resend_backend_requires_api_key(self) -> None:
+    message = mail.EmailMessage(
+      subject="Hola",
+      body="Prueba",
+      from_email="Tarifapp <onboarding@resend.dev>",
+      to=["ana@example.com"],
+    )
+    with self.assertRaises(RuntimeError):
+      ResendEmailBackend().send_messages([message])
+    self.assertEqual(
+      ResendEmailBackend(fail_silently=True).send_messages([message]), 0
+    )

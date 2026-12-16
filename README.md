@@ -217,12 +217,16 @@ compra rotos.
   crea una preapproval por usuario y el Pase un pago único; la cuenta consulta
   `POST /api/premium/status` al volver de Mercado Pago como respaldo del webhook.
   Sin `MP_ACCESS_TOKEN`, los botones muestran «Pagos en configuración».
-- **Correo:** el backend de consola no envía correos reales. Para recuperación
-  de contraseña define `EMAIL_BACKEND` SMTP, `EMAIL_HOST`, `EMAIL_HOST_USER`,
-  `EMAIL_HOST_PASSWORD` y `DEFAULT_FROM_EMAIL`. Sin correo configurado, la API
-  responde con un mensaje claro en vez de fingir que envió el enlace. El enlace
-  del correo abre `https://tu-sitio/cuenta#/reset/<uid>/<token>` y vence en 24
-  horas (`PASSWORD_RESET_TIMEOUT=86400`).
+- **Correo:** se envía con la **API HTTPS de Resend** (el backend SMTP
+  tradicional está bloqueado por Render en varios planes). Define
+  `EMAIL_BACKEND=tarifa.email_backend.ResendEmailBackend`, `RESEND_API_KEY` y
+  `DEFAULT_FROM_EMAIL`. Sin dominio verificado Resend solo entrega a la
+  dirección dueña de la cuenta si usas `Tarifapp <onboarding@resend.dev>`;
+  cuando compres el dominio, verifícalo en Resend y cambia
+  `DEFAULT_FROM_EMAIL` a una dirección de ese dominio. Sin correo configurado,
+  la API responde con un mensaje claro en vez de fingir que envió el enlace. El
+  enlace del correo abre `https://tu-sitio/cuenta#/reset/<uid>/<token>` y vence
+  en 24 horas (`PASSWORD_RESET_TIMEOUT=86400`).
 
 #### Base de datos en producción
 
@@ -317,7 +321,7 @@ propio:
 
 El formulario público está en `/contacto` y guarda cada mensaje en la tabla
 `accounts_contactmessage` (nombre, correo, mensaje, página y fecha). También
-tiene un campo trampa para bots y límite de 5 envíos por hora por IP.
+tiene un campo trampa para bots y límite de 10 envíos por hora por IP.
 
 Para leer y marcar los mensajes:
 
@@ -325,7 +329,7 @@ Para leer y marcar los mensajes:
 2. Abre `/soporte`, pega el token y podrás responder por correo o marcar cada
    mensaje como atendido. La página tiene `noindex` y no está enlazada en el
    sitio.
-3. Si configuras SMTP, agrega `CONTACT_EMAIL=tu-correo@dominio` para recibir
+3. Si configuras correo, agrega `CONTACT_EMAIL=tu-correo@dominio` para recibir
    también un aviso por correo con `Reply-To` del remitente.
 
 Los mensajes se conservan hasta 24 meses. Para aplicar ese plazo ejecuta de
@@ -355,11 +359,12 @@ una base vacía y revisa el contenido, porque sobrescribe filas con el mismo
 
 ### Antes de abrir al público
 
-- Migrar la base gratuita `invistudio-db` antes del **27 de diciembre de 2026**
-  (ver aviso arriba) o agregar método de pago en Render.
-- Configurar un proveedor SMTP para activar la recuperación de contraseña y
-  los avisos de contacto. Sin SMTP, el formulario guarda los mensajes y la
-  bandeja `/soporte` sigue funcionando.
+- Base de datos: ya migrada a Supabase (16 de diciembre de 2026); la instancia
+  gratuita anterior `invistudio-db` queda solo como respaldo hasta el 27 de
+  diciembre de 2026.
+- Correo: Resend ya está configurado en Render. Para enviar a cualquier
+  destinatario (no solo a la cuenta dueña) falta verificar el dominio propio en
+  Resend y cambiar `DEFAULT_FROM_EMAIL` a una dirección del dominio.
 - Confirmar `RATELIMIT_ENABLE=true` y `SECURE_SSL_REDIRECT=true` en Render
   (el código ya los activa por defecto en producción, pero las variables
   existentes pueden desactivarlos).

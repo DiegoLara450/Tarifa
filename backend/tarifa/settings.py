@@ -58,7 +58,15 @@ ASGI_APPLICATION = "tarifa.asgi.application"
 TEMPLATES: list[dict[str, object]] = []
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-if DATABASE_URL:
+if TESTING:
+  # Las pruebas nunca tocan la base real (aunque .env apunte a Supabase).
+  DATABASES = {
+    "default": {
+      "ENGINE": "django.db.backends.sqlite3",
+      "NAME": "file:memorydb_default?mode=memory&cache=shared",
+    }
+  }
+elif DATABASE_URL:
   DATABASES = {
     "default": dj_database_url.config(
       default=DATABASE_URL,
@@ -208,28 +216,47 @@ PREMIUM_PLAN_PRICE_MXN = int(os.environ.get("PREMIUM_PLAN_PRICE_MXN", "69"))
 PLAN_PASS_PRICE_MXN = int(os.environ.get("PLAN_PASS_PRICE_MXN", "25"))
 PLAN_PASS_DURATION_HOURS = int(os.environ.get("PLAN_PASS_DURATION_HOURS", "24"))
 
-# Email settings (para reset de contraseña)
+# Email settings (reset de contraseña y avisos de contacto).
+# Resend se usa por su API HTTPS (Render bloquea SMTP tradicional en varios
+# planes). El backend SMTP sigue disponible si se configura explícitamente.
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+RESEND_API_URL = os.environ.get(
+  "RESEND_API_URL", "https://api.resend.com/emails"
+).strip()
 EMAIL_BACKEND = os.environ.get(
-  "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+  "EMAIL_BACKEND",
+  (
+    "tarifa.email_backend.ResendEmailBackend"
+    if RESEND_API_KEY
+    else "django.core.mail.backends.console.EmailBackend"
+  ),
 )
 EMAIL_HOST = os.environ.get("EMAIL_HOST", "")
 EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "15"))
 DEFAULT_FROM_EMAIL = os.environ.get(
-  "DEFAULT_FROM_EMAIL", "Tarifapp <noreply@tarifapp.app>"
+  "DEFAULT_FROM_EMAIL",
+  (
+    "Tarifapp <onboarding@resend.dev>"
+    if RESEND_API_KEY
+    else "Tarifapp <noreply@tarifapp.app>"
+  ),
 )
 # Buzón que recibe los mensajes del formulario de contacto. Si no se define,
 # se usa la misma dirección de salida.
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", DEFAULT_FROM_EMAIL).strip()
 # El backend de consola no entrega correos reales: úsalo solo en desarrollo.
-EMAIL_DELIVERY_CONFIGURED = (
-  bool(EMAIL_HOST)
-  and not any(
-    marker in EMAIL_BACKEND.lower()
-    for marker in ("console", "locmem", "dummy", "filebased")
-  )
+_EMAIL_BACKEND_PLACEHOLDER = any(
+  marker in EMAIL_BACKEND.lower()
+  for marker in ("console", "locmem", "dummy", "filebased")
+)
+_USES_RESEND_BACKEND = "resend" in EMAIL_BACKEND.lower()
+EMAIL_DELIVERY_CONFIGURED = (not _EMAIL_BACKEND_PLACEHOLDER) and (
+  (_USES_RESEND_BACKEND and bool(RESEND_API_KEY))
+  or (not _USES_RESEND_BACKEND and bool(EMAIL_HOST))
 )
 # El correo promete un enlace válido por 24 horas.
 PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", "86400"))

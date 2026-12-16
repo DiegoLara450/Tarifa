@@ -51,19 +51,13 @@ services:
         sync: false
       - key: MP_WEBHOOK_URL
         sync: false
-      - key: EMAIL_HOST
-        sync: false
-      - key: EMAIL_PORT
-        value: "587"
-      - key: EMAIL_USE_TLS
-        value: "true"
       - key: EMAIL_BACKEND
-        value: "django.core.mail.backends.smtp.EmailBackend"
-      - key: EMAIL_HOST_USER
-        sync: false
-      - key: EMAIL_HOST_PASSWORD
+        value: "tarifa.email_backend.ResendEmailBackend"
+      - key: RESEND_API_KEY
         sync: false
       - key: DEFAULT_FROM_EMAIL
+        value: "Tarifapp <onboarding@resend.dev>"
+      - key: CONTACT_EMAIL
         sync: false
       - key: TAVILY_API_KEY
         sync: false

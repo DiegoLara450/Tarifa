@@ -326,8 +326,12 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
    <h2 id="share-title">Con quién se comparte</h2>
    <ul>
    <li>
-    <strong>Hosting y base de datos:</strong> Render Services, Inc.
-    aloja el backend y la base de datos donde vive tu cuenta.
+    <strong>Hosting del backend:</strong> Render Services, Inc. aloja el
+    servidor de la API de Tarifapp.
+   </li>
+   <li>
+    <strong>Base de datos:</strong> Supabase, Inc. aloja la base de datos
+    Postgres donde viven tu cuenta, tu perfil y tus cotizaciones guardadas.
    </li>
    <li>
     <strong>Sitio web:</strong> Netlify, Inc. sirve las páginas públicas
@@ -340,9 +344,9 @@ const ogImage = siteUrl ? `${siteUrl}/og.png` : "/og.png";
     su propio aviso de privacidad. Tarifapp no recibe datos de tarjeta.
    </li>
    <li>
-    <strong>Correo:</strong> si hay un proveedor de correo configurado,
-    recibe tu dirección para enviarte el restablecimiento de contraseña y
-    los avisos de soporte.
+    <strong>Correo:</strong> Resend recibe tu dirección y el contenido del
+    correo para enviarte el restablecimiento de contraseña y los avisos de
+    soporte cuando el servicio de correo está configurado.
    </li>
    <li>
     <strong>Portales de empleo:</strong> cuando abres un enlace a
