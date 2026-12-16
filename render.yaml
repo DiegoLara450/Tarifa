@@ -24,9 +24,9 @@ services:
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
       - key: PUBLIC_SITE_URL
-        value: "https://tretch.netlify.app"
+        value: "https://tarifapp.app"
       - key: CORS_ALLOWED_ORIGINS
-        value: "https://tretch.netlify.app"
+        value: "https://tarifapp.app,https://www.tarifapp.app,https://tretch.netlify.app"
       - key: CORS_ALLOWED_ORIGIN_REGEXES
         value: "^https://.*\\.netlify\\.app$"
       - key: SECURE_SSL_REDIRECT
