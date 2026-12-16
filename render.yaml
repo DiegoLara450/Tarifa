@@ -1,9 +1,7 @@
 services:
-  # Backend de Tarifapp. En producción usa Postgres vía DATABASE_URL (cadena
-  # interna de Render). Si DATABASE_URL no está definida, cae a SQLite local
-  # para desarrollo. El plan gratuito de Render permite una sola instancia
-  # Postgres por cuenta, así que Tarifapp usa su propia base lógica `tarifa`
-  # dentro de la instancia gratuita existente.
+  # Backend de Tarifapp. En producción usa Postgres vía DATABASE_URL (Supabase
+  # con su connection pooler). Si DATABASE_URL no está definida, cae a SQLite
+  # local para desarrollo.
   - type: web
     name: tarifapp-api-kqfd
     runtime: python
@@ -32,9 +30,9 @@ services:
       - key: CORS_ALLOWED_ORIGIN_REGEXES
         value: "^https://.*\\.netlify\\.app$"
       - key: SECURE_SSL_REDIRECT
-        value: "false" # Render ya termina TLS en su borde.
+        value: "true"
       - key: RATELIMIT_ENABLE
-        value: "false"
+        value: "true"
       - key: QUOTE_ANALYTICS_ENABLED
         value: "true"
       - key: PLATFORM_FEE_PERCENT
