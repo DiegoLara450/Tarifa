@@ -667,6 +667,19 @@ class AccountApiTests(TestCase):
     self.assertIn("24 horas", mail.outbox[0].body)
 
   @override_settings(
+    EMAIL_DELIVERY_CONFIGURED=True,
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    PUBLIC_SITE_URL="https://tarifa.test",
+  )
+  @patch("accounts.views.send_mail", side_effect=RuntimeError("Resend caído"))
+  def test_password_reset_does_not_500_on_delivery_error(self, _send) -> None:
+    self.register(email="reset-falla@tarifa.mx")
+    response = self.post_json(
+      "/api/auth/password/reset", {"email": "reset-falla@tarifa.mx"}
+    )
+    self.assertEqual(response.status_code, 200, response.content)
+
+  @override_settings(
     RESEND_API_KEY="re_test_key",
     RESEND_API_URL="https://api.resend.com/emails",
     EMAIL_TIMEOUT=10,
